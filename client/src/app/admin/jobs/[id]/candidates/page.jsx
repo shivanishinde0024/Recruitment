@@ -23,6 +23,7 @@ export default function AdminJobCandidatesMappingPage() {
 
   const [loadingJob, setLoadingJob] = useState(true);
   const [loadingList, setLoadingList] = useState(false);
+  const [hasLoadedMapped, setHasLoadedMapped] = useState(false);
   const [actionLoading, setActionLoading] = useState(false);
   const [message, setMessage] = useState(null);
   const [error, setError] = useState(null);
@@ -75,8 +76,8 @@ export default function AdminJobCandidatesMappingPage() {
   }, [jobId]);
 
   // Fetch Suggested Candidates
-  const fetchSuggested = useCallback(async () => {
-    setLoadingList(true);
+  const fetchSuggested = useCallback(async (showLoading = true) => {
+    if (showLoading) setLoadingList(true);
     try {
       const res = await api.get(`/jobs/${jobId}/suggested-candidates?minScore=10`);
       if (res.data?.success) {
@@ -85,22 +86,23 @@ export default function AdminJobCandidatesMappingPage() {
     } catch (err) {
       console.error('Failed to load suggestions:', err);
     } finally {
-      setLoadingList(false);
+      if (showLoading) setLoadingList(false);
     }
   }, [jobId]);
 
   // Fetch Mapped Candidates
-  const fetchMapped = useCallback(async () => {
-    setLoadingList(true);
+  const fetchMapped = useCallback(async (showLoading = true) => {
+    if (showLoading) setLoadingList(true);
     try {
       const res = await api.get(`/mappings?job_id=${jobId}`);
       if (res.data?.success) {
         setMappedCandidates(res.data.data || []);
+        setHasLoadedMapped(true);
       }
     } catch (err) {
       console.error('Failed to load mappings:', err);
     } finally {
-      setLoadingList(false);
+      if (showLoading) setLoadingList(false);
     }
   }, [jobId]);
 
@@ -108,11 +110,13 @@ export default function AdminJobCandidatesMappingPage() {
     fetchJob();
   }, [fetchJob]);
 
+  // Always keep mapped candidate pipeline count updated on mount and tab switches
   useEffect(() => {
     if (activeTab === 'suggested') {
-      fetchSuggested();
+      fetchSuggested(true);
+      fetchMapped(false);
     } else {
-      fetchMapped();
+      fetchMapped(true);
     }
   }, [activeTab, fetchSuggested, fetchMapped]);
 
@@ -418,6 +422,9 @@ export default function AdminJobCandidatesMappingPage() {
   const targetPositions = Number(job.positions_required || job.no_of_positions || job.vacancies || 1);
   const confirmedCount = Number(job.confirmed_count || 0);
   const remainingPositions = Math.max(0, targetPositions - confirmedCount);
+  const mappedCount = hasLoadedMapped
+    ? mappedCandidates.length
+    : (job.submitted_count != null ? Number(job.submitted_count) : mappedCandidates.length);
 
   return (
     <div className="container-fluid p-4">
@@ -448,11 +455,22 @@ export default function AdminJobCandidatesMappingPage() {
             </div>
           </div>
 
-          {/* Positions stats pills */}
-          <div className="d-flex gap-3 text-center">
+          {/* Positions & Pipeline stats pills */}
+          <div className="d-flex gap-3 text-center flex-wrap">
             <div className="border rounded px-3 py-2 bg-light">
               <div className="text-muted extra-small text-uppercase fw-semibold">Target</div>
               <div className="fs-5 fw-bold text-dark">{targetPositions}</div>
+            </div>
+            <div
+              className={`border rounded px-3 py-2 bg-light ${activeTab === 'mapped' ? 'border-primary shadow-sm bg-white' : ''}`}
+              role="button"
+              tabIndex={0}
+              onClick={() => setActiveTab('mapped')}
+              style={{ cursor: 'pointer' }}
+              title="Click to view Mapped Pipeline candidates"
+            >
+              <div className="text-muted extra-small text-uppercase fw-semibold">Mapped Pipeline</div>
+              <div className="fs-5 fw-bold text-primary">{mappedCount}</div>
             </div>
             <div className="border rounded px-3 py-2 bg-light">
               <div className="text-muted extra-small text-uppercase fw-semibold">Confirmed</div>
@@ -460,7 +478,7 @@ export default function AdminJobCandidatesMappingPage() {
             </div>
             <div className="border rounded px-3 py-2 bg-light">
               <div className="text-muted extra-small text-uppercase fw-semibold">Remaining</div>
-              <div className={`fs-5 fw-bold ${remainingPositions === 0 ? 'text-muted' : 'text-primary'}`}>
+              <div className={`fs-5 fw-bold ${remainingPositions === 0 ? 'text-muted' : 'text-danger'}`}>
                 {remainingPositions}
               </div>
             </div>
@@ -505,7 +523,7 @@ export default function AdminJobCandidatesMappingPage() {
                 className={`nav-link fw-semibold ${activeTab === 'mapped' ? 'active text-primary border-primary border-bottom-0' : 'text-muted'}`}
                 onClick={() => setActiveTab('mapped')}
               >
-                Mapped Pipeline ({mappedCandidates.length})
+                Mapped Pipeline ({mappedCount})
               </button>
             </li>
           </ul>
@@ -651,7 +669,7 @@ export default function AdminJobCandidatesMappingPage() {
             <div>
               <div className="d-flex justify-content-between align-items-center mb-3">
                 <h6 className="fw-bold mb-0">Candidate Action Management Pipeline</h6>
-                <button className="btn btn-outline-secondary btn-sm" onClick={fetchMapped}>
+                <button className="btn btn-outline-secondary btn-sm" onClick={() => { fetchMapped(true); fetchJob(); }}>
                   ↻ Refresh Pipeline
                 </button>
               </div>

@@ -113,7 +113,7 @@ export default function AdminJobDetailPage() {
               href={`/admin/jobs/${job.id}/candidates`}
               className="btn btn-primary btn-sm px-3"
             >
-              Candidate Pipeline & Matching →
+              Candidate Pipeline & Matching ({job.submitted_count || 0}) →
             </Link>
           </div>
         </div>
@@ -128,10 +128,14 @@ export default function AdminJobDetailPage() {
           </div>
         </div>
         <div className="col-sm-6 col-lg-3">
-          <div className="card shadow-sm border-0 p-3 text-center">
-            <span className="text-muted small text-uppercase fw-semibold">Candidates Submitted</span>
+          <Link
+            href={`/admin/jobs/${job.id}/candidates?tab=mapped`}
+            className="card shadow-sm border-0 p-3 text-center text-decoration-none hover-shadow"
+            title="Click to view all candidates mapped to this job"
+          >
+            <span className="text-muted small text-uppercase fw-semibold">Mapped Pipeline</span>
             <span className="h3 fw-bold text-primary mt-1 mb-0">{job.submitted_count || 0}</span>
-          </div>
+          </Link>
         </div>
         <div className="col-sm-6 col-lg-3">
           <div className="card shadow-sm border-0 p-3 text-center">

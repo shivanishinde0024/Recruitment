@@ -62,8 +62,8 @@ export default function AdminCompaniesPage() {
   const [editFormData, setEditFormData] = useState(INITIAL_COMPANY_FORM);
   const [showEditPassword, setShowEditPassword] = useState(false);
 
-  // Password visibility state
-  const [hiddenPasswords, setHiddenPasswords] = useState({});
+  // Password visibility state (initially hidden, click eye to reveal)
+  const [visiblePasswords, setVisiblePasswords] = useState({});
   const [showAddPassword, setShowAddPassword] = useState(false);
   const [showResetPassword, setShowResetPassword] = useState(false);
 
@@ -78,7 +78,7 @@ export default function AdminCompaniesPage() {
   };
 
   const togglePasswordVisibility = (companyId) => {
-    setHiddenPasswords((prev) => ({
+    setVisiblePasswords((prev) => ({
       ...prev,
       [companyId]: !prev[companyId]
     }));
@@ -327,7 +327,7 @@ export default function AdminCompaniesPage() {
       key: 'credentials',
       render: (row) => {
         const loginEmail = row.user?.email || row.contact_email;
-        const isHidden = hiddenPasswords[row.id];
+        const isVisible = Boolean(visiblePasswords[row.id]);
         const pwd = getCompanyPassword(row);
         return (
           <div>
@@ -351,15 +351,15 @@ export default function AdminCompaniesPage() {
             </div>
             <div className="d-flex align-items-center gap-1">
               <span className="badge bg-light text-dark border border-secondary-subtle font-monospace" title="Portal Login Password">
-                🔑 {isHidden ? '••••••••' : pwd}
+                🔑 {isVisible ? pwd : '••••••••'}
               </span>
               <button
                 type="button"
                 className="btn btn-sm btn-outline-secondary py-0 px-1"
-                title={isHidden ? 'Show Password' : 'Hide Password'}
+                title={isVisible ? 'Hide Password' : 'Show Password'}
                 onClick={() => togglePasswordVisibility(row.id)}
               >
-                {isHidden ? '👁️' : '👁️‍🗨️'}
+                {isVisible ? '👁️‍🗨️' : '👁️'}
               </button>
               <button
                 type="button"

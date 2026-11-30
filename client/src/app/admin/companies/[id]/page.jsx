@@ -30,7 +30,7 @@ export default function AdminCompanyDetailPage() {
   const [newPassword, setNewPassword] = useState('');
   const [resetLoading, setResetLoading] = useState(false);
   const [lastUpdatedPassword, setLastUpdatedPassword] = useState(null);
-  const [showPortalPassword, setShowPortalPassword] = useState(true);
+  const [showPortalPassword, setShowPortalPassword] = useState(false);
   const [showResetModalInput, setShowResetModalInput] = useState(false);
 
   // Edit company details state
