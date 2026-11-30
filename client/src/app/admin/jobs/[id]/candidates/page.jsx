@@ -30,7 +30,7 @@ export default function AdminJobCandidatesMappingPage() {
 
   // Dropdown & Modal State
   const [openDropdownId, setOpenDropdownId] = useState(null);
-  const [dropdownDirection, setDropdownDirection] = useState('down'); // 'down' | 'up'
+  const [dropdownPosition, setDropdownPosition] = useState(null);
   const [activeModal, setActiveModal] = useState(null); // 'action' | 'history' | 'match_details' | null
   const [modalAction, setModalAction] = useState(null);
   const [selectedMapping, setSelectedMapping] = useState(null);
@@ -120,46 +120,66 @@ export default function AdminJobCandidatesMappingPage() {
     }
   }, [activeTab, fetchSuggested, fetchMapped]);
 
-  // Handle Dynamic Dropdown / Dropup Direction Detection
+  // Calculate viewport-relative dropdown position so it never clips inside .table-responsive or screen bounds
+  const updateDropdownPos = useCallback((btn) => {
+    if (!btn) return;
+    const rect = btn.getBoundingClientRect();
+    const spaceBelow = window.innerHeight - rect.bottom;
+    const spaceAbove = rect.top;
+
+    // A typical action dropdown has 4-6 items (~240px - 280px).
+    // If space below is less than 260px and space above has more room, open upwards.
+    const openUp = spaceBelow < 260 && spaceAbove > spaceBelow;
+    const right = Math.max(12, window.innerWidth - rect.right);
+
+    if (openUp) {
+      // Clamped max-height ensuring it never touches top viewport border
+      const maxHeight = Math.min(360, Math.max(160, spaceAbove - 24));
+      setDropdownPosition({
+        bottom: `${window.innerHeight - rect.top + 6}px`,
+        top: 'auto',
+        right: `${right}px`,
+        maxHeight: `${maxHeight}px`,
+        openUp: true
+      });
+    } else {
+      // Clamped max-height ensuring it never overflows bottom of viewport
+      const maxHeight = Math.min(360, Math.max(160, spaceBelow - 24));
+      setDropdownPosition({
+        top: `${rect.bottom + 6}px`,
+        bottom: 'auto',
+        right: `${right}px`,
+        maxHeight: `${maxHeight}px`,
+        openUp: false
+      });
+    }
+  }, []);
+
   const handleToggleDropdown = (mId, e) => {
     if (openDropdownId === mId) {
       setOpenDropdownId(null);
+      setDropdownPosition(null);
       return;
     }
 
     const btn = e?.currentTarget;
     if (btn) {
-      const rect = btn.getBoundingClientRect();
-      const spaceBelow = window.innerHeight - rect.bottom;
-      const spaceAbove = rect.top;
-      // If space below the button is less than the dropdown height (~270px) and there's more space above, open upwards (dropup)
-      if (spaceBelow < 270 && spaceAbove > spaceBelow) {
-        setDropdownDirection('up');
-      } else {
-        setDropdownDirection('down');
-      }
-    } else {
-      setDropdownDirection('down');
+      updateDropdownPos(btn);
     }
-
     setOpenDropdownId(mId);
   };
 
-  // Re-calculate dropdown direction when user scrolls or resizes the window
+  // Re-calculate dropdown position when user scrolls or resizes the window
   useEffect(() => {
     if (!openDropdownId) return;
 
     const handleScrollOrResize = () => {
       const activeBtn = document.getElementById(`action-btn-${openDropdownId}`);
       if (activeBtn) {
-        const rect = activeBtn.getBoundingClientRect();
-        const spaceBelow = window.innerHeight - rect.bottom;
-        const spaceAbove = rect.top;
-        if (spaceBelow < 270 && spaceAbove > spaceBelow) {
-          setDropdownDirection('up');
-        } else {
-          setDropdownDirection('down');
-        }
+        updateDropdownPos(activeBtn);
+      } else {
+        setOpenDropdownId(null);
+        setDropdownPosition(null);
       }
     };
 
@@ -170,7 +190,7 @@ export default function AdminJobCandidatesMappingPage() {
       window.removeEventListener('scroll', handleScrollOrResize, true);
       window.removeEventListener('resize', handleScrollOrResize);
     };
-  }, [openDropdownId]);
+  }, [openDropdownId, updateDropdownPos]);
 
   // Handle Candidate Selection for Mapping
   const toggleSelectCandidate = (candId) => {
@@ -788,12 +808,13 @@ export default function AdminJobCandidatesMappingPage() {
                                     </button>
                                   </div>
                                 ) : (
-                                  <div className={`btn-group btn-group-sm ${dropdownDirection === 'up' && openDropdownId === m.id ? 'dropup' : ''}`}>
+                                  <div className={`btn-group btn-group-sm ${dropdownPosition?.openUp && openDropdownId === m.id ? 'dropup' : ''}`}>
                                     <button
                                       id={`action-btn-${m.id}`}
                                       type="button"
                                       className="btn btn-outline-primary btn-sm dropdown-toggle fw-semibold"
                                       onClick={(e) => handleToggleDropdown(m.id, e)}
+                                      aria-expanded={openDropdownId === m.id}
                                     >
                                       Actions
                                     </button>
@@ -803,26 +824,30 @@ export default function AdminJobCandidatesMappingPage() {
                                         {/* Invisible backdrop to dismiss dropdown */}
                                         <div
                                           className="position-fixed"
-                                          style={{ inset: 0, zIndex: 1040 }}
-                                          onClick={() => setOpenDropdownId(null)}
+                                          style={{ inset: 0, zIndex: 1055 }}
+                                          onClick={() => {
+                                            setOpenDropdownId(null);
+                                            setDropdownPosition(null);
+                                          }}
                                         />
 
-                                        {/* Dropdown / Dropup Menu */}
+                                        {/* Viewport-Anchored Dropdown / Dropup Menu */}
                                         <ul
-                                          className="dropdown-menu show shadow border py-1"
+                                          className="dropdown-menu show shadow-lg border py-1"
                                           style={{
-                                            position: 'absolute',
-                                            ...(dropdownDirection === 'up'
-                                              ? { bottom: '100%', marginBottom: '0.35rem' }
-                                              : { top: '100%', marginTop: '0.35rem' }),
-                                            right: 0,
-                                            zIndex: 1050,
-                                            minWidth: '210px',
-                                            maxHeight: '320px',
+                                            position: 'fixed',
+                                            top: dropdownPosition?.top || 'auto',
+                                            bottom: dropdownPosition?.bottom || 'auto',
+                                            right: dropdownPosition?.right || '16px',
+                                            zIndex: 1060,
+                                            minWidth: '220px',
+                                            maxWidth: 'calc(100vw - 32px)',
+                                            maxHeight: dropdownPosition?.maxHeight || '320px',
                                             overflowY: 'auto',
-                                            boxShadow: dropdownDirection === 'up'
-                                              ? '0 -6px 18px rgba(0,0,0,0.15)'
-                                              : '0 6px 18px rgba(0,0,0,0.15)'
+                                            borderRadius: '8px',
+                                            boxShadow: dropdownPosition?.openUp
+                                              ? '0 -8px 24px rgba(0,0,0,0.18)'
+                                              : '0 8px 24px rgba(0,0,0,0.18)'
                                           }}
                                         >
                                           {/* Standard View Profile */}
