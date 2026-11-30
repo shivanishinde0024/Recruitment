@@ -17,14 +17,36 @@ function generateJobCode(year = new Date().getFullYear(), maxRetries = 5) {
               where: { year }
             });
 
-            let nextVal = 1;
+            // Find highest existing job code for the year to avoid collision with pre-existing or seeded records
+            let highestInJobs = 0;
+            if (tx.jobs) {
+              const existingJobs = await tx.jobs.findMany({
+                where: {
+                  job_code: {
+                    startsWith: `JOB-${year}-`
+                  }
+                },
+                select: { job_code: true }
+              });
+
+              for (const j of existingJobs) {
+                if (j.job_code) {
+                  const parts = j.job_code.split('-');
+                  const num = parseInt(parts[parts.length - 1], 10);
+                  if (!isNaN(num) && num > highestInJobs) {
+                    highestInJobs = num;
+                  }
+                }
+              }
+            }
+
+            let nextVal = Math.max(seq ? seq.current_val : 0, highestInJobs) + 1;
+
             if (!seq) {
               await tx.job_sequences.create({
-                data: { year, current_val: 1 }
+                data: { year, current_val: nextVal }
               });
-              nextVal = 1;
             } else {
-              nextVal = seq.current_val + 1;
               await tx.job_sequences.update({
                 where: { year },
                 data: { current_val: nextVal }

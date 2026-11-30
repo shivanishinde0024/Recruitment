@@ -12,7 +12,25 @@ function calculateMatchScore(job, candidate) {
   let skillsScore = 0;
   const jobSkills = job.job_skills || job.skills || [];
   const candidateSkills = candidate.candidate_skills || candidate.skills || [];
-  const candidateSkillIds = new Set(candidateSkills.map((cs) => String(cs.skill_id)));
+
+  const candidateSkillIds = new Set(
+    candidateSkills.map((cs) => String(cs.skill_id !== undefined ? cs.skill_id : (cs.skill?.id || cs.id)))
+  );
+  const candidateSkillNames = new Set(
+    candidateSkills.map((cs) => (cs.skill?.name || cs.name || '').toLowerCase()).filter(Boolean)
+  );
+
+  const matchedSkillList = [];
+  const isMatched = (js) => {
+    const idMatch = candidateSkillIds.has(String(js.skill_id));
+    const jsName = (js.skill?.name || js.name || '').toLowerCase();
+    const nameMatch = jsName ? candidateSkillNames.has(jsName) : false;
+    const match = idMatch || nameMatch;
+    if (match) {
+      matchedSkillList.push(js.skill?.name || js.name || String(js.skill_id));
+    }
+    return match;
+  };
 
   if (jobSkills.length === 0) {
     skillsScore = 50;
@@ -21,12 +39,12 @@ function calculateMatchScore(job, candidate) {
     const optionalSkills = jobSkills.filter((js) => !js.is_mandatory);
 
     if (mandatorySkills.length > 0) {
-      const matchedMandatory = mandatorySkills.filter((js) => candidateSkillIds.has(String(js.skill_id))).length;
+      const matchedMandatory = mandatorySkills.filter(isMatched).length;
       const mandatoryPart = (matchedMandatory / mandatorySkills.length) * 35;
 
       let optionalPart = 0;
       if (optionalSkills.length > 0) {
-        const matchedOptional = optionalSkills.filter((js) => candidateSkillIds.has(String(js.skill_id))).length;
+        const matchedOptional = optionalSkills.filter(isMatched).length;
         optionalPart = (matchedOptional / optionalSkills.length) * 15;
       } else {
         // If no optional skills, roll remaining 15 into mandatory
@@ -34,24 +52,26 @@ function calculateMatchScore(job, candidate) {
       }
       skillsScore = mandatoryPart + optionalPart;
     } else {
-      const matchedCount = jobSkills.filter((js) => candidateSkillIds.has(String(js.skill_id))).length;
+      const matchedCount = jobSkills.filter(isMatched).length;
       skillsScore = (matchedCount / jobSkills.length) * 50;
     }
   }
 
   // 2. Experience Score (Max 25 points)
   let expScore = 0;
-  const cExp = parseFloat(candidate.experience_years) || 0;
-  const minExp = parseFloat(job.experience_min) || 0;
-  const maxExp = parseFloat(job.experience_max) || 0;
+  const cExp = parseFloat(candidate.experience_years ?? candidate.total_experience) || 0;
+  const minExp = parseFloat(job.exp_min ?? job.experience_min) || 0;
+  const maxExp = parseFloat(job.exp_max ?? job.experience_max) || 0;
 
-  if (cExp >= minExp && (maxExp === 0 || cExp <= maxExp)) {
-    expScore = 25;
-  } else if (maxExp > 0 && cExp > maxExp) {
-    // Slightly overqualified
-    expScore = 20;
-  } else if (minExp > 0) {
-    expScore = Math.max(0, Math.min(25, (cExp / minExp) * 25));
+  if (minExp > 0 || maxExp > 0) {
+    if (cExp >= minExp && (maxExp === 0 || cExp <= maxExp)) {
+      expScore = 25;
+    } else if (maxExp > 0 && cExp > maxExp) {
+      // Slightly overqualified (within +3 years get 20, beyond get 15)
+      expScore = (cExp - maxExp <= 3) ? 20 : 15;
+    } else if (minExp > 0 && cExp < minExp) {
+      expScore = cExp === 0 ? 0 : Math.max(0, Math.min(20, Math.round((cExp / minExp) * 20)));
+    }
   } else {
     expScore = 25;
   }
@@ -72,9 +92,11 @@ function calculateMatchScore(job, candidate) {
 
   // 4. Qualification Score (Max 10 points)
   let qualScore = 0;
-  if (!job.qualification_id) {
+  const jobQualId = job.qualification_id ? String(job.qualification_id) : null;
+  const candQualId = candidate.qualification_id ? String(candidate.qualification_id) : (candidate.qualification?.id ? String(candidate.qualification.id) : null);
+  if (!jobQualId) {
     qualScore = 10;
-  } else if (candidate.qualification_id && String(job.qualification_id) === String(candidate.qualification_id)) {
+  } else if (candQualId && jobQualId === candQualId) {
     qualScore = 10;
   } else {
     qualScore = 0;
@@ -84,6 +106,8 @@ function calculateMatchScore(job, candidate) {
 
   return {
     totalScore,
+    matchedSkills: [...new Set(matchedSkillList)],
+    matchedSkillCount: matchedSkillList.length,
     breakdown: {
       skillsScore: Math.round(skillsScore),
       expScore: Math.round(expScore),

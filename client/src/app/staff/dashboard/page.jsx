@@ -144,7 +144,7 @@ export default function StaffDashboardPage() {
                         </td>
                         <td className="text-end">
                           <Link
-                            href={`/admin/jobs/${j.id}/candidates`}
+                            href={`/staff/jobs/${j.id}/candidates`}
                             className="btn btn-outline-primary btn-sm py-1 px-2"
                           >
                             Match Candidates →
@@ -183,7 +183,7 @@ export default function StaffDashboardPage() {
                       <div className="fw-bold text-dark small">{uj.title}</div>
                       <div className="text-muted extra-small mb-2">Company: {uj.company_name}</div>
                       <Link
-                        href={`/admin/jobs/${uj.id}/candidates`}
+                        href={`/staff/jobs/${uj.id}/candidates`}
                         className="btn btn-sm btn-primary w-100 py-1"
                       >
                         Source Matching Candidates

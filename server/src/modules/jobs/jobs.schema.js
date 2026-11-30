@@ -2,6 +2,12 @@ const { z } = require('zod');
 const { sanitizeHtml } = require('../../utils/sanitize');
 
 const sanitize = (val) => (typeof val === 'string' ? sanitizeHtml(val) : val);
+const emptyToNull = (val) => (val === '' ? null : val);
+const emptyToUndefined = (val) => (val === '' ? undefined : val);
+
+const optionalInt = z.preprocess(emptyToNull, z.coerce.number().int().positive().nullable().optional());
+const optionalNumber = z.preprocess(emptyToNull, z.coerce.number().min(0).nullable().optional());
+const optionalString = z.preprocess(emptyToNull, z.string().nullable().optional());
 
 const jobSkillItemSchema = z.object({
   skill_id: z.coerce.number().int().positive(),
@@ -10,20 +16,20 @@ const jobSkillItemSchema = z.object({
 
 const createJobSchema = z.object({
   title: z.string().min(2, 'Job title is required').max(200),
-  company_id: z.coerce.number().int().positive().optional(),
-  job_category_id: z.coerce.number().int().positive().optional().nullable(),
-  employment_type_id: z.coerce.number().int().positive().optional().nullable(),
-  qualification_id: z.coerce.number().int().positive().optional().nullable(),
-  experience_min: z.coerce.number().min(0).default(0),
-  experience_max: z.coerce.number().min(0).default(0),
-  salary_min: z.coerce.number().min(0).optional().nullable(),
-  salary_max: z.coerce.number().min(0).optional().nullable(),
+  company_id: optionalInt,
+  job_category_id: optionalInt,
+  employment_type_id: optionalInt,
+  qualification_id: optionalInt,
+  experience_min: z.preprocess(emptyToUndefined, z.coerce.number().min(0).default(0)),
+  experience_max: z.preprocess(emptyToUndefined, z.coerce.number().min(0).default(0)),
+  salary_min: optionalNumber,
+  salary_max: optionalNumber,
   salary_negotiable: z.boolean().default(false),
-  positions_required: z.coerce.number().int().min(1, 'At least 1 position is required'),
-  last_date: z.string().optional().nullable(),
-  country_id: z.coerce.number().int().positive().optional().nullable(),
-  state_id: z.coerce.number().int().positive().optional().nullable(),
-  city_id: z.coerce.number().int().positive().optional().nullable(),
+  positions_required: z.preprocess(emptyToUndefined, z.coerce.number().int().min(1, 'At least 1 position is required')),
+  last_date: optionalString,
+  country_id: optionalInt,
+  state_id: optionalInt,
+  city_id: optionalInt,
   description: z.string().optional().transform(sanitize),
   responsibilities: z.string().optional().transform(sanitize),
   benefits: z.string().optional().transform(sanitize),
@@ -43,19 +49,19 @@ const createJobSchema = z.object({
 
 const updateJobSchema = z.object({
   title: z.string().min(2).max(200).optional(),
-  job_category_id: z.coerce.number().int().positive().optional().nullable(),
-  employment_type_id: z.coerce.number().int().positive().optional().nullable(),
-  qualification_id: z.coerce.number().int().positive().optional().nullable(),
-  experience_min: z.coerce.number().min(0).optional(),
-  experience_max: z.coerce.number().min(0).optional(),
-  salary_min: z.coerce.number().min(0).optional().nullable(),
-  salary_max: z.coerce.number().min(0).optional().nullable(),
+  job_category_id: optionalInt,
+  employment_type_id: optionalInt,
+  qualification_id: optionalInt,
+  experience_min: optionalNumber,
+  experience_max: optionalNumber,
+  salary_min: optionalNumber,
+  salary_max: optionalNumber,
   salary_negotiable: z.boolean().optional(),
-  positions_required: z.coerce.number().int().min(1).optional(),
-  last_date: z.string().optional().nullable(),
-  country_id: z.coerce.number().int().positive().optional().nullable(),
-  state_id: z.coerce.number().int().positive().optional().nullable(),
-  city_id: z.coerce.number().int().positive().optional().nullable(),
+  positions_required: z.preprocess(emptyToUndefined, z.coerce.number().int().min(1).optional()),
+  last_date: optionalString,
+  country_id: optionalInt,
+  state_id: optionalInt,
+  city_id: optionalInt,
   description: z.string().optional().transform(sanitize),
   responsibilities: z.string().optional().transform(sanitize),
   benefits: z.string().optional().transform(sanitize),

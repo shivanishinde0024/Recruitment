@@ -128,6 +128,12 @@ async function updateUser(id, data, req = null) {
     }
   }
 
+  if (data.password) {
+    payload.password_hash = await bcrypt.hash(data.password, BCRYPT_ROUNDS);
+    payload.failed_attempts = 0;
+    payload.locked_until = null;
+  }
+
   const updated = await prisma.users.update({
     where: { id: userId },
     data: payload

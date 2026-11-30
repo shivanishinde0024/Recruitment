@@ -12,8 +12,9 @@ function isInMemoryDb() {
 function formatCandidate(c) {
   if (!c) return c;
   const rawSkills = c.candidate_skills || c.skills || [];
-  const skills = rawSkills.map((cs) => ({
+  const skills = rawSkills.map((cs, idx) => ({
     ...cs,
+    id: cs.id || (c.id ? `${c.id}_${cs.skill_id || cs.skill?.id || idx}` : idx),
     skill_id: cs.skill_id !== undefined ? Number(cs.skill_id) : cs.skill?.id,
     rating: cs.rating !== undefined ? Number(cs.rating) : 3,
     skill: cs.skill || null
@@ -153,9 +154,30 @@ async function listCandidates(query = {}, currentUser) {
   const { page, limit, skip, take } = parsePagination(query, 10, 100);
   const inMem = isInMemoryDb();
 
-  const where = {
-    deleted_at: null
-  };
+  const where = {};
+
+  // By default, for non-admin/non-staff or when explicitly requested, show only available candidates
+  // For admin and staff looking at the talent pool, both available and unavailable (inactive) candidates
+  // are visible unless filtered by a specific status.
+  if (query.status === 'available') {
+    where.deleted_at = null;
+    if (inMem) where.status = 'available';
+  } else if (query.status === 'inactive' || query.status === 'unavailable') {
+    if (inMem) {
+      where.status = 'inactive';
+    } else {
+      where.deleted_at = { not: null };
+    }
+  } else if (query.status) {
+    if (inMem) where.status = query.status;
+  } else {
+    // If user is company, only show active records
+    if (currentUser?.role === 'company') {
+      where.deleted_at = null;
+    }
+    // For admin and staff, no deleted_at filter is forced when "All Statuses" is selected,
+    // allowing all Available and Unavailable candidates to be visible!
+  }
 
   // Multi-tenant company restriction
   if (currentUser?.role === 'company') {
@@ -168,10 +190,6 @@ async function listCandidates(query = {}, currentUser) {
     });
     const candidateIds = mappedCandidates.map((m) => m.candidate_id);
     where.id = { in: candidateIds };
-  }
-
-  if (query.status && inMem) {
-    where.status = query.status;
   }
 
   if (query.sourceId) {
@@ -236,8 +254,13 @@ async function getCandidateById(id, currentUser) {
   const inMem = isInMemoryDb();
   const candidateId = inMem ? id : BigInt(id);
 
+  const where = { id: candidateId };
+  if (currentUser?.role === 'company') {
+    where.deleted_at = null;
+  }
+
   const candidate = await prisma.candidates.findFirst({
-    where: { id: candidateId, deleted_at: null },
+    where,
     include: {
       qualification: true,
       source: true,
@@ -487,11 +510,128 @@ async function streamResume(id, currentUser) {
   };
 }
 
+async function getCandidateMappingHistory(id, currentUser) {
+  const inMem = isInMemoryDb();
+  const candidateId = inMem ? id : BigInt(id);
+
+  const candidate = await prisma.candidates.findFirst({
+    where: { id: candidateId, deleted_at: null }
+  });
+
+  if (!candidate) {
+    throw new ApiError(404, 'Candidate not found');
+  }
+
+  // Company authorization check
+  const where = {
+    candidate_id: candidateId
+  };
+
+  if (currentUser?.role === 'company') {
+    where.job = { company_id: inMem ? currentUser.companyId : BigInt(currentUser.companyId) };
+  }
+
+  const mappings = await prisma.job_candidates.findMany({
+    where,
+    include: {
+      job: {
+        include: {
+          company: {
+            select: {
+              id: true,
+              company_name: true,
+              contact_email: true,
+              contact_person: true
+            }
+          }
+        }
+      },
+      history: {
+        orderBy: { created_at: 'desc' }
+      }
+    },
+    orderBy: { created_at: 'desc' }
+  });
+
+  return mappings.map((m) => ({
+    id: m.id,
+    job_id: m.job_id,
+    candidate_id: m.candidate_id,
+    job_code: m.job?.job_code || `JOB-${m.job_id}`,
+    job_title: m.job?.custom_title || 'Position',
+    company_name: m.job?.company?.company_name || 'N/A',
+    match_score: m.match_score,
+    status: m.status,
+    stage: m.status,
+    company_remark: m.company_remark,
+    joining_date: m.joining_date,
+    created_at: m.created_at,
+    updated_at: m.updated_at,
+    history: m.history || []
+  }));
+}
+
+async function updateCandidateAvailability(id, isAvailable, currentUser, req = null) {
+  const inMem = isInMemoryDb();
+  const candidateId = inMem ? id : BigInt(id);
+
+  const existing = await prisma.candidates.findFirst({
+    where: { id: candidateId }
+  });
+
+  if (!existing) {
+    throw new ApiError(404, 'Candidate not found');
+  }
+
+  // Staff ownership boundary (Ruling 3.8 / REQ-CND-06)
+  if (currentUser?.role === 'staff' && String(existing.uploaded_by) !== String(currentUser.id)) {
+    throw new ApiError(403, 'Staff members can only edit candidates they personally uploaded');
+  }
+
+  const updateData = {
+    updated_at: new Date()
+  };
+
+  if (isAvailable) {
+    // Set candidate back to available (restore if soft-deleted)
+    updateData.deleted_at = null;
+    if (inMem) updateData.status = 'available';
+  } else {
+    // Set candidate to unavailable (inactive)
+    updateData.deleted_at = new Date();
+    if (inMem) updateData.status = 'inactive';
+  }
+
+  await prisma.candidates.update({
+    where: { id: candidateId },
+    data: updateData
+  });
+
+  await recordAudit({
+    userId: currentUser.id,
+    action: 'status_change',
+    moduleName: 'candidates',
+    recordId: candidateId,
+    oldValue: { deleted_at: existing.deleted_at, status: existing.deleted_at ? 'inactive' : 'available' },
+    newValue: { deleted_at: updateData.deleted_at, status: isAvailable ? 'available' : 'inactive' },
+    req
+  });
+
+  return {
+    id: candidateId,
+    status: isAvailable ? 'available' : 'inactive',
+    is_available: isAvailable,
+    message: `Candidate '${existing.name}' marked as ${isAvailable ? 'Available' : 'Unavailable'}`
+  };
+}
+
 module.exports = {
   createCandidate,
   listCandidates,
   getCandidateById,
   updateCandidate,
   deleteCandidate,
-  streamResume
+  streamResume,
+  getCandidateMappingHistory,
+  updateCandidateAvailability
 };

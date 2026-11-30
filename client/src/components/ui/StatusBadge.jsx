@@ -19,12 +19,14 @@ export default function StatusBadge({ status }) {
     case 'confirmed':
     case 'fulfilled':
     case 'active':
+    case 'selected':
       badgeClass = 'rp-badge-success';
       break;
 
     case 'pending':
     case 'shortlisted':
     case 'need_info':
+    case 'offer_released':
       badgeClass = 'rp-badge-warning';
       break;
 
@@ -38,6 +40,8 @@ export default function StatusBadge({ status }) {
     case 'in_progress':
     case 'viewed':
     case 'submitted':
+    case 'interview_scheduled':
+    case 'interview_completed':
       badgeClass = 'rp-badge-info';
       break;
 
@@ -47,6 +51,7 @@ export default function StatusBadge({ status }) {
     case 'closed':
     case 'draft':
     case 'inactive':
+    case 'withdrawn':
     default:
       badgeClass = 'rp-badge-neutral';
       break;
@@ -54,6 +59,7 @@ export default function StatusBadge({ status }) {
 
   return (
     <span className={`rp-badge ${badgeClass}`}>
+      {normalized === 'confirmed' && <span className="me-1">🔒</span>}
       {label}
     </span>
   );

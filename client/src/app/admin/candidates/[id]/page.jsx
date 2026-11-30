@@ -93,7 +93,15 @@ export default function CandidateDetailPage() {
             </p>
           </div>
 
-          <div className="d-flex gap-2">
+          <div className="d-flex gap-2 flex-wrap">
+            {canEdit && (
+              <Link
+                href={`/admin/candidates/${candidate.id}/edit`}
+                className="btn btn-outline-secondary btn-sm px-3"
+              >
+                ✏ Edit Profile
+              </Link>
+            )}
             {candidate.resume_path && (
               <button
                 type="button"
@@ -165,9 +173,9 @@ export default function CandidateDetailPage() {
                 {(!candidate.skills || candidate.skills.length === 0) ? (
                   <span className="text-muted small">No skills tagged for this profile.</span>
                 ) : (
-                  candidate.skills.map((s) => (
+                  candidate.skills.map((s, idx) => (
                     <span
-                      key={s.id}
+                      key={s.id || s.skill_id || s.skill?.id || idx}
                       className="badge bg-primary p-2 d-flex align-items-center gap-1"
                       style={{ fontSize: '0.85rem' }}
                     >

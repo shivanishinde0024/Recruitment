@@ -95,14 +95,14 @@ export default function BulkCandidateUploadPage() {
             <div className="col-md-6">
               <div className="border border-2 border-dashed rounded p-4 text-center bg-light">
                 <span style={{ fontSize: '2rem' }}>📊</span>
-                <h2 className="h6 fw-bold mt-2 mb-1">1. Excel Spreadsheet (.xlsx) *</h2>
+                <h2 className="h6 fw-bold mt-2 mb-1">1. Spreadsheet (.xlsx or .csv) *</h2>
                 <p className="text-muted small mb-3">
                   Upload spreadsheet containing candidate details (up to 200 rows per batch).
                 </p>
                 <input
                   type="file"
                   className="form-control form-control-sm"
-                  accept=".xlsx,.xls,.csv"
+                  accept=".xlsx,.csv"
                   onChange={(e) => setExcelFile(e.target.files?.[0] || null)}
                   required
                 />

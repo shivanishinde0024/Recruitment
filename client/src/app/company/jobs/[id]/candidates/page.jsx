@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
+import { toast } from 'react-toastify';
 import api from '../../../../../services/api';
 import StatusBadge from '../../../../../components/ui/StatusBadge';
 
@@ -58,22 +59,31 @@ export default function CompanyJobCandidatesReviewPage() {
 
     try {
       const payload = {
+        action: newStatus,
         status: newStatus
       };
       if (remarks) {
+        payload.remark = remarks;
         payload.company_remarks = remarks;
       }
 
       const res = await api.patch(`/mappings/${mappingId}/review`, payload);
       if (res.data?.success) {
-        setMessage(`Candidate successfully marked as ${newStatus}.`);
+        const successMsg = `Candidate successfully marked as ${newStatus}.`;
+        setMessage(successMsg);
+        toast.success(successMsg);
         setActiveModal(null);
         setRejectRemarks('');
         setSelectedMapping(null);
         await fetchData();
       }
     } catch (err) {
-      setError(err.response?.data?.message || `Failed to update status to ${newStatus}`);
+      const errMsg =
+        err.response?.data?.errors?.map((e) => e.message).join(', ') ||
+        err.response?.data?.message ||
+        `Failed to update status to ${newStatus}`;
+      setError(errMsg);
+      toast.error(errMsg);
     } finally {
       setActionLoading(false);
     }

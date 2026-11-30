@@ -106,10 +106,7 @@ export default function NotificationBell() {
       </button>
 
       {isOpen && (
-        <div
-          className="dropdown-menu dropdown-menu-end show shadow-lg p-0"
-          style={{ width: '320px', maxHeight: '420px', overflowY: 'auto', zIndex: 1050 }}
-        >
+        <div className="rp-notification-dropdown shadow-lg p-0">
           <div className="d-flex align-items-center justify-content-between p-3 border-bottom bg-light">
             <span className="fw-semibold small">Notifications</span>
             {unreadCount > 0 && (
@@ -138,13 +135,16 @@ export default function NotificationBell() {
                   style={{ cursor: 'pointer' }}
                 >
                   <div className="d-flex justify-content-between align-items-start mb-1">
-                    <span className={`small ${!item.is_read ? 'fw-bold text-dark' : 'fw-semibold'}`}>
+                    <span
+                      className={`small ${!item.is_read ? 'fw-bold text-dark' : 'fw-semibold'}`}
+                      style={{ wordBreak: 'break-word' }}
+                    >
                       {item.title}
                     </span>
                     {!item.is_read && (
                       <button
                         type="button"
-                        className="btn btn-sm btn-link p-0 text-muted ms-2"
+                        className="btn btn-sm btn-link p-0 text-muted ms-2 flex-shrink-0"
                         title="Mark read"
                         onClick={(e) => handleMarkAsRead(item.id, e)}
                       >
@@ -152,7 +152,10 @@ export default function NotificationBell() {
                       </button>
                     )}
                   </div>
-                  <p className="small mb-1 text-secondary" style={{ fontSize: '0.8rem', lineHeight: '1.3' }}>
+                  <p
+                    className="small mb-1 text-secondary"
+                    style={{ fontSize: '0.8rem', lineHeight: '1.35', wordBreak: 'break-word' }}
+                  >
                     {item.message}
                   </p>
                   <span className="text-muted" style={{ fontSize: '0.7rem' }}>

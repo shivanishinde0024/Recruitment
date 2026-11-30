@@ -118,8 +118,17 @@ export default function AdminJobsPage() {
       render: (row) => (
         <div className="small">
           <div>Required: <strong>{row.positions_required}</strong></div>
-          <div className="text-muted">Submitted: {row.submitted_count || 0} | Confirmed: {row.confirmed_count || 0}</div>
-          <div className="fw-semibold text-primary">Remaining: {row.remaining_count ?? row.positions_required}</div>
+          <div className="text-muted">
+            Mapped Candidates:{' '}
+            <Link
+              href={`/admin/jobs/${row.id}/candidates?tab=mapped`}
+              className="badge bg-info text-dark text-decoration-none"
+              title="Click to view all candidates mapped to this job"
+            >
+              👥 {row.submitted_count || 0} Mapped
+            </Link>
+          </div>
+          <div className="text-muted">Confirmed: {row.confirmed_count || 0} | Remaining: <strong className="text-primary">{row.remaining_count ?? row.positions_required}</strong></div>
         </div>
       )
     },
@@ -149,17 +158,24 @@ export default function AdminJobsPage() {
       header: 'Actions',
       key: 'actions',
       render: (row) => (
-        <div className="d-flex gap-2">
+        <div className="d-flex flex-wrap gap-1">
+          <Link
+            href={`/admin/jobs/${row.id}/candidates`}
+            className="btn btn-sm btn-outline-info text-dark py-1 px-2"
+            title={`View ${row.submitted_count || 0} mapped candidates`}
+          >
+            👥 Mapped ({row.submitted_count || 0})
+          </Link>
           <button
             type="button"
-            className="btn btn-sm btn-outline-secondary"
+            className="btn btn-sm btn-outline-secondary py-1 px-2"
             onClick={() => openAssignModal(row)}
           >
             Assign
           </button>
           <Link
             href={`/admin/jobs/${row.id}`}
-            className="btn btn-sm btn-outline-primary"
+            className="btn btn-sm btn-outline-primary py-1 px-2"
           >
             Review
           </Link>

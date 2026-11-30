@@ -357,7 +357,7 @@ export default function InteractiveLabs() {
                 type="button"
                 onClick={handleVerify}
                 disabled={isVerifying}
-                className="w-full py-2.5 rounded-xl bg-brand-teal hover:brightness-110 text-white font-bold text-xs transition flex items-center justify-center gap-2"
+                className="w-full py-2.5 rounded-xl bg-gradient-to-r from-teal-600 to-emerald-600 hover:from-teal-700 hover:to-emerald-700 text-white font-bold text-xs transition-all shadow-sm hover:shadow-md flex items-center justify-center gap-2 border-0 cursor-pointer active:scale-[0.99]"
               >
                 <ShieldCheck className="w-4 h-4" />
                 <span>{isVerifying ? 'Querying Ledger...' : 'Query Credential Ledger'}</span>

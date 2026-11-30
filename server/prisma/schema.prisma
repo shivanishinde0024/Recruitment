@@ -191,6 +191,7 @@ model users {
   mapped_cands       job_candidates[]           @relation("SubmittedBy")
   mapping_histories  job_candidate_history[]    @relation("ChangedBy")
   notifications      notifications[]
+  audit_logs         audit_logs[]
 
   @@index([role, status], map: "idx_users_role")
 }
@@ -502,8 +503,13 @@ enum MappingStatus {
   submitted
   viewed
   shortlisted
+  interview_scheduled
+  interview_completed
+  selected
+  offer_released
   confirmed
   rejected
+  withdrawn
   hold
 }
 
@@ -588,6 +594,7 @@ model audit_logs {
   ip         String?     @db.VarChar(45)
   user_agent String?     @db.VarChar(255)
   created_at DateTime    @default(now()) @db.Timestamp(0)
+  user       users?      @relation(fields: [user_id], references: [id], onDelete: SetNull, onUpdate: Cascade, map: "fk_audit_user")
 
   @@index([module, record_id], map: "idx_audit_module")
   @@index([user_id], map: "idx_audit_user")

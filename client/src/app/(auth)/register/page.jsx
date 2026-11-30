@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { toast } from 'react-toastify';
 import api from '../../../services/api';
 import LocationCascade from '../../../components/forms/LocationCascade';
 import { useAuth } from '../../../context/AuthContext';
@@ -16,6 +17,7 @@ export default function RegisterPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [submitted, setSubmitted] = useState(false);
+  const [showSuccessModal, setShowSuccessModal] = useState(false);
 
   // If already authenticated, redirect to appropriate role dashboard
   useEffect(() => {
@@ -152,7 +154,7 @@ export default function RegisterPage() {
   };
 
   const handleSubmit = async (e) => {
-    e.preventDefault();
+    if (e && e.preventDefault) e.preventDefault();
     if (!validateCurrentStep()) return;
 
     setLoading(true);
@@ -179,7 +181,8 @@ export default function RegisterPage() {
       });
 
       if (res.data?.success) {
-        setSubmitted(true);
+        toast.success(res.data?.message || 'Company registered successfully!');
+        setShowSuccessModal(true);
       }
     } catch (err) {
       setError(err.response?.data?.message || 'Registration failed. Please check your submission.');
@@ -273,7 +276,19 @@ export default function RegisterPage() {
               </div>
             )}
 
-            <form onSubmit={step === TOTAL_STEPS ? handleSubmit : (e) => { e.preventDefault(); nextStep(); }}>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (step < TOTAL_STEPS) {
+                  nextStep();
+                }
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && e.target.tagName !== 'TEXTAREA') {
+                  e.preventDefault();
+                }
+              }}
+            >
               {/* STEP 1: User Account */}
               {step === 1 && (
                 <div>
@@ -575,6 +590,9 @@ export default function RegisterPage() {
                         accept="image/png,image/jpeg,image/webp"
                         onChange={handleFileChange}
                       />
+                      {files.logo && (
+                        <div className="text-success small mt-1">✓ Attached: {files.logo.name}</div>
+                      )}
                     </div>
                     <div className="col-md-6">
                       <label className="form-label small fw-semibold">GST Certificate (PDF/Image)</label>
@@ -585,6 +603,9 @@ export default function RegisterPage() {
                         accept="application/pdf,image/*"
                         onChange={handleFileChange}
                       />
+                      {files.gst_doc && (
+                        <div className="text-success small mt-1">✓ Attached: {files.gst_doc.name}</div>
+                      )}
                     </div>
                     <div className="col-md-6">
                       <label className="form-label small fw-semibold">PAN Card Document (PDF/Image)</label>
@@ -595,6 +616,9 @@ export default function RegisterPage() {
                         accept="application/pdf,image/*"
                         onChange={handleFileChange}
                       />
+                      {files.pan_doc && (
+                        <div className="text-success small mt-1">✓ Attached: {files.pan_doc.name}</div>
+                      )}
                     </div>
                     <div className="col-md-6">
                       <label className="form-label small fw-semibold">Certificate of Incorporation (PDF/Image)</label>
@@ -605,6 +629,9 @@ export default function RegisterPage() {
                         accept="application/pdf,image/*"
                         onChange={handleFileChange}
                       />
+                      {files.incorporation_doc && (
+                        <div className="text-success small mt-1">✓ Attached: {files.incorporation_doc.name}</div>
+                      )}
                     </div>
                   </div>
 
@@ -623,7 +650,7 @@ export default function RegisterPage() {
               {/* Navigation buttons */}
               <div className="d-flex justify-content-between align-items-center mt-4 pt-3 border-top">
                 {step > 1 ? (
-                  <button type="button" className="btn btn-outline-secondary" onClick={prevStep}>
+                  <button type="button" className="btn btn-outline-secondary" onClick={prevStep} disabled={loading}>
                     ← Back
                   </button>
                 ) : (
@@ -637,8 +664,20 @@ export default function RegisterPage() {
                     Continue →
                   </button>
                 ) : (
-                  <button type="submit" className="btn btn-primary px-4" disabled={loading}>
-                    {loading ? 'Submitting Registration...' : 'Complete Registration'}
+                  <button
+                    type="button"
+                    className="btn btn-primary px-4"
+                    disabled={loading}
+                    onClick={handleSubmit}
+                  >
+                    {loading ? (
+                      <>
+                        <span className="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+                        Registering Company...
+                      </>
+                    ) : (
+                      'Register Company'
+                    )}
                   </button>
                 )}
               </div>
@@ -646,6 +685,86 @@ export default function RegisterPage() {
           </div>
         </div>
       </div>
+
+      {/* Registration Success Pop-up Modal */}
+      {showSuccessModal && (
+        <div
+          className="modal fade show d-block"
+          tabIndex="-1"
+          style={{ backgroundColor: 'rgba(0, 0, 0, 0.55)', zIndex: 1060 }}
+          role="dialog"
+          aria-modal="true"
+        >
+          <div className="modal-dialog modal-dialog-centered">
+            <div className="modal-content shadow-lg border-0 rounded-3">
+              <div className="modal-header bg-success text-white border-0 py-3">
+                <h5 className="modal-title fw-bold d-flex align-items-center gap-2">
+                  <span
+                    className="badge bg-white text-success rounded-circle d-inline-flex align-items-center justify-content-center"
+                    style={{ width: '24px', height: '24px' }}
+                  >
+                    ✓
+                  </span>
+                  Company Registered Successfully!
+                </h5>
+                <button
+                  type="button"
+                  className="btn-close btn-close-white"
+                  aria-label="Close"
+                  onClick={() => {
+                    setShowSuccessModal(false);
+                    setSubmitted(true);
+                  }}
+                ></button>
+              </div>
+              <div className="modal-body p-4 text-center">
+                <div className="mb-3">
+                  <div
+                    className="rounded-circle bg-success bg-opacity-10 text-success d-inline-flex align-items-center justify-content-center"
+                    style={{ width: '68px', height: '68px', fontSize: '2.2rem' }}
+                  >
+                    ✓
+                  </div>
+                </div>
+                <h4 className="fw-bold text-dark mb-2">Registration Successful</h4>
+                <p className="text-muted mb-3">
+                  Your company <strong>{formData.company_name}</strong> has been registered successfully.
+                </p>
+                <div className="alert alert-warning border text-start small mb-3">
+                  <strong>Verification Status: Pending Approval</strong>
+                  <p className="mb-0 mt-1">
+                    Your company account and compliance documents have been submitted to the admin team for verification. You will be able to log in once your company account is approved.
+                  </p>
+                </div>
+                <div className="bg-light rounded p-2 text-start small">
+                  <div><strong>Account Owner:</strong> {formData.name}</div>
+                  <div><strong>Work Email:</strong> {formData.email}</div>
+                  {formData.gst_no && <div><strong>GST Number:</strong> {formData.gst_no.toUpperCase()}</div>}
+                </div>
+              </div>
+              <div className="modal-footer border-0 bg-light p-3 d-flex justify-content-between">
+                <button
+                  type="button"
+                  className="btn btn-outline-secondary"
+                  onClick={() => {
+                    setShowSuccessModal(false);
+                    setSubmitted(true);
+                  }}
+                >
+                  View Summary
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-primary px-4"
+                  onClick={() => router.push('/login')}
+                >
+                  Proceed to Login →
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

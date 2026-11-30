@@ -162,6 +162,18 @@ const bulkUpload = asyncHandler(async (req, res) => {
   return ok(res, result, `Bulk upload finished. Imported ${result.imported_count} of ${result.total_rows} candidates.`);
 });
 
+const getMappingHistory = asyncHandler(async (req, res) => {
+  const history = await candidatesService.getCandidateMappingHistory(req.params.id, req.user);
+  return ok(res, history, 'Candidate mapping history retrieved successfully');
+});
+
+const updateAvailability = asyncHandler(async (req, res) => {
+  const { is_available, status } = req.body;
+  const targetAvailable = is_available !== undefined ? Boolean(is_available) : (status === 'available');
+  const result = await candidatesService.updateCandidateAvailability(req.params.id, targetAvailable, req.user, req);
+  return ok(res, result, result.message);
+});
+
 module.exports = {
   create,
   list,
@@ -169,6 +181,8 @@ module.exports = {
   update,
   remove,
   downloadResume,
-  bulkUpload
+  bulkUpload,
+  getMappingHistory,
+  updateAvailability
 };
 

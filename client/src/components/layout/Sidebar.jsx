@@ -27,14 +27,15 @@ export default function Sidebar({ onNavigate, onClose, isDrawer = false }) {
     ],
     staff: [
       { label: 'My Dashboard', href: '/staff/dashboard', icon: '📊' },
+      { label: 'Inquiries & Leads', href: '/staff/inquiries', icon: '📥' },
       { label: 'Assigned Jobs', href: '/staff/jobs', icon: '📋' },
-      { label: 'Company Verification', href: '/staff/companies', icon: '🏢' },
       { label: 'Candidate Pool', href: '/staff/candidates', icon: '👥' },
       { label: 'Bulk Resume Upload', href: '/staff/candidates/bulk-upload', icon: '📤' },
       { label: 'Performance Report', href: '/staff/reports', icon: '📈' }
     ],
     company: [
       { label: 'Hiring Overview', href: '/company/dashboard', icon: '📊' },
+      { label: 'Inquiries & Leads', href: '/company/inquiries', icon: '📥' },
       { label: 'Post a Job', href: '/company/jobs/new', icon: '➕' },
       { label: 'My Requirements', href: '/company/jobs', icon: '📋' },
       { label: 'Candidate Review', href: '/company/candidates', icon: '👥' },
@@ -72,7 +73,33 @@ export default function Sidebar({ onNavigate, onClose, isDrawer = false }) {
 
       <nav className="rp-sidebar-nav">
         {currentNav.map((item) => {
-          const isActive = pathname === item.href || pathname.startsWith(item.href + '/');
+          const currentPath = pathname ? pathname.replace(/\/$/, '') : '';
+          const itemPath = item.href ? item.href.replace(/\/$/, '') : '';
+
+          const isActive = (() => {
+            if (currentPath === itemPath) return true;
+
+            // Handle grouped master routes
+            if (itemPath === '/admin/masters/skills' && currentPath.startsWith('/admin/masters')) {
+              return true;
+            }
+
+            if (currentPath.startsWith(itemPath + '/')) {
+              // Ensure no other sibling nav item is a more specific match (e.g. /company/jobs/new over /company/jobs)
+              const hasMoreSpecificMatch = currentNav.some((other) => {
+                const otherPath = other.href ? other.href.replace(/\/$/, '') : '';
+                return (
+                  otherPath !== itemPath &&
+                  otherPath.length > itemPath.length &&
+                  (currentPath === otherPath || currentPath.startsWith(otherPath + '/'))
+                );
+              });
+              return !hasMoreSpecificMatch;
+            }
+
+            return false;
+          })();
+
           return (
             <Link
               key={item.href}

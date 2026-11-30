@@ -57,8 +57,13 @@ export default function PillarsSection({ onOpenConsultation, onOpenApply }) {
             </div>
           </div>
           <div className="p-6 pt-0">
-            <button onClick={() => onOpenConsultation('Career Roadmap', '10 to 12th Pass: Career road map')} className="w-full py-2 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold rounded-xl transition">
-              Map Secondary Path
+            <button
+              type="button"
+              onClick={() => onOpenConsultation('Career Roadmap', '10 to 12th Pass: Career road map')}
+              className="sqa-card-btn bg-gradient-to-r from-emerald-600 to-teal-700 hover:from-emerald-700 hover:to-teal-800"
+            >
+              <span>Map Secondary Path</span>
+              <span className="font-bold transition-transform duration-200 group-hover:translate-x-1">→</span>
             </button>
           </div>
         </div>
@@ -82,8 +87,13 @@ export default function PillarsSection({ onOpenConsultation, onOpenApply }) {
             </div>
           </div>
           <div className="p-6 pt-0">
-            <button onClick={() => onOpenConsultation('Career Roadmap', 'Graduates (UG): Early Career & Masters')} className="w-full py-2 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold rounded-xl transition">
-              Plan Graduate Transition
+            <button
+              type="button"
+              onClick={() => onOpenConsultation('Career Roadmap', 'Graduates (UG): Early Career & Masters')}
+              className="sqa-card-btn bg-gradient-to-r from-emerald-600 to-teal-700 hover:from-emerald-700 hover:to-teal-800"
+            >
+              <span>Plan Graduate Transition</span>
+              <span className="font-bold transition-transform duration-200 group-hover:translate-x-1">→</span>
             </button>
           </div>
         </div>
@@ -107,8 +117,13 @@ export default function PillarsSection({ onOpenConsultation, onOpenApply }) {
             </div>
           </div>
           <div className="p-6 pt-0">
-            <button onClick={() => onOpenConsultation('Career Roadmap', 'Postgraduates: Internship & Job Opportunities')} className="w-full py-2 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold rounded-xl transition">
-              Accelerate PG Careers
+            <button
+              type="button"
+              onClick={() => onOpenConsultation('Career Roadmap', 'Postgraduates: Internship & Job Opportunities')}
+              className="sqa-card-btn bg-gradient-to-r from-emerald-600 to-teal-700 hover:from-emerald-700 hover:to-teal-800"
+            >
+              <span>Accelerate PG Careers</span>
+              <span className="font-bold transition-transform duration-200 group-hover:translate-x-1">→</span>
             </button>
           </div>
         </div>
@@ -132,8 +147,13 @@ export default function PillarsSection({ onOpenConsultation, onOpenApply }) {
             </div>
           </div>
           <div className="p-6 pt-0">
-            <button onClick={() => onOpenConsultation('Career Roadmap', 'Working Professionals')} className="w-full py-2 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold rounded-xl transition">
-              Executive Career Pivot
+            <button
+              type="button"
+              onClick={() => onOpenConsultation('Career Roadmap', 'Working Professionals')}
+              className="sqa-card-btn bg-gradient-to-r from-emerald-600 to-teal-700 hover:from-emerald-700 hover:to-teal-800"
+            >
+              <span>Executive Career Pivot</span>
+              <span className="font-bold transition-transform duration-200 group-hover:translate-x-1">→</span>
             </button>
           </div>
         </div>
@@ -165,10 +185,15 @@ export default function PillarsSection({ onOpenConsultation, onOpenApply }) {
               <div className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-brand-teal" /> Capstone Project with API Integration</div>
             </div>
           </div>
-          <div className="pt-6 border-t border-slate-200 mt-6 flex items-center justify-between">
-            <span className="text-xs font-mono text-brand-accent font-bold">Certification Track</span>
-            <button onClick={() => onOpenConsultation('Professional Skill Certifications', 'Applied Artificial Intelligence & Prompt Engineering')} className="px-4 py-2 bg-brand-accent hover:brightness-110 text-brand-950 font-bold text-xs rounded-xl transition">
-              Enroll in Applied AI
+          <div className="pt-6 border-t border-slate-200 mt-6 flex items-center justify-between gap-3">
+            <span className="text-xs font-mono text-emerald-600 font-bold">Certification Track</span>
+            <button
+              type="button"
+              onClick={() => onOpenConsultation('Professional Skill Certifications', 'Applied Artificial Intelligence & Prompt Engineering')}
+              className="px-4 py-2.5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-bold text-xs rounded-xl shadow-sm hover:shadow-md transition-all duration-200 flex items-center gap-1.5 border-0 cursor-pointer active:scale-[0.99]"
+            >
+              <span>Enroll in Applied AI</span>
+              <span className="font-bold">→</span>
             </button>
           </div>
         </div>
@@ -189,10 +214,15 @@ export default function PillarsSection({ onOpenConsultation, onOpenApply }) {
               <div className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-brand-teal" /> PowerBI Dashboards &amp; Interactive Reports</div>
             </div>
           </div>
-          <div className="pt-6 border-t border-slate-200 mt-6 flex items-center justify-between">
-            <span className="text-xs font-mono text-brand-teal font-bold">Certification Track</span>
-            <button onClick={() => onOpenConsultation('Professional Skill Certifications', 'Advanced Spreadsheet Engineering & Data Analytics')} className="px-4 py-2 bg-brand-teal hover:brightness-110 text-white font-bold text-xs rounded-xl transition">
-              Enroll in Analytics
+          <div className="pt-6 border-t border-slate-200 mt-6 flex items-center justify-between gap-3">
+            <span className="text-xs font-mono text-teal-600 font-bold">Certification Track</span>
+            <button
+              type="button"
+              onClick={() => onOpenConsultation('Professional Skill Certifications', 'Advanced Spreadsheet Engineering & Data Analytics')}
+              className="px-4 py-2.5 bg-gradient-to-r from-teal-600 to-cyan-600 hover:from-teal-700 hover:to-cyan-700 text-white font-bold text-xs rounded-xl shadow-sm hover:shadow-md transition-all duration-200 flex items-center gap-1.5 border-0 cursor-pointer active:scale-[0.99]"
+            >
+              <span>Enroll in Analytics</span>
+              <span className="font-bold">→</span>
             </button>
           </div>
         </div>
@@ -213,10 +243,15 @@ export default function PillarsSection({ onOpenConsultation, onOpenApply }) {
               <div className="flex items-center gap-2"><Check className="w-3.5 h-3.5 text-brand-teal" /> Verifiable Credential on LinkedIn &amp; Resume</div>
             </div>
           </div>
-          <div className="pt-6 border-t border-slate-200 mt-6 flex items-center justify-between">
-            <span className="text-xs font-mono text-amber-400 font-bold">Application Track</span>
-            <button onClick={() => onOpenConsultation('Professional Skill Certifications', 'Industry aligned application-based courses')} className="px-4 py-2 bg-amber-500 hover:bg-amber-600 text-brand-950 font-bold text-xs rounded-xl transition">
-              Explore Courses
+          <div className="pt-6 border-t border-slate-200 mt-6 flex items-center justify-between gap-3">
+            <span className="text-xs font-mono text-amber-500 font-bold">Application Track</span>
+            <button
+              type="button"
+              onClick={() => onOpenConsultation('Professional Skill Certifications', 'Industry aligned application-based courses')}
+              className="px-4 py-2.5 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-slate-950 font-bold text-xs rounded-xl shadow-sm hover:shadow-md transition-all duration-200 flex items-center gap-1.5 border-0 cursor-pointer active:scale-[0.99]"
+            >
+              <span>Explore Courses</span>
+              <span className="font-bold">→</span>
             </button>
           </div>
         </div>
@@ -245,8 +280,13 @@ export default function PillarsSection({ onOpenConsultation, onOpenApply }) {
               <div>• Handling Tough Q&amp;A Sessions</div>
             </div>
           </div>
-          <button onClick={() => onOpenConsultation('Personality Development & Soft skills', 'Presentation Skill')} className="mt-6 text-xs font-bold text-emerald-700 hover:text-emerald-950 flex items-center gap-1 transition-colors cursor-pointer group-hover:translate-x-0.5">
-            <span>Join Presentation Lab</span> &rarr;
+          <button
+            type="button"
+            onClick={() => onOpenConsultation('Personality Development & Soft skills', 'Presentation Skill')}
+            className="sqa-card-btn mt-6 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700"
+          >
+            <span>Join Presentation Lab</span>
+            <span className="font-bold transition-transform duration-200 group-hover:translate-x-1">→</span>
           </button>
         </div>
 
@@ -263,8 +303,13 @@ export default function PillarsSection({ onOpenConsultation, onOpenApply }) {
               <div>• Recorded Video Playback Diagnostics</div>
             </div>
           </div>
-          <button onClick={() => onOpenConsultation('Personality Development & Soft skills', 'Mock Interview Labs')} className="mt-6 text-xs font-bold text-emerald-700 hover:text-emerald-950 flex items-center gap-1 transition-colors cursor-pointer group-hover:translate-x-0.5">
-            <span>Book Mock Interview Slot</span> &rarr;
+          <button
+            type="button"
+            onClick={() => onOpenConsultation('Personality Development & Soft skills', 'Mock Interview Labs')}
+            className="sqa-card-btn mt-6 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700"
+          >
+            <span>Book Mock Interview Slot</span>
+            <span className="font-bold transition-transform duration-200 group-hover:translate-x-1">→</span>
           </button>
         </div>
 
@@ -281,8 +326,13 @@ export default function PillarsSection({ onOpenConsultation, onOpenApply }) {
               <div>• Panel Moderation &amp; Summaries</div>
             </div>
           </div>
-          <button onClick={() => onOpenConsultation('Personality Development & Soft skills', 'Group Discussion (GD) Prep')} className="mt-6 text-xs font-bold text-emerald-700 hover:text-emerald-950 flex items-center gap-1 transition-colors cursor-pointer group-hover:translate-x-0.5">
-            <span>Join GD Cohort</span> &rarr;
+          <button
+            type="button"
+            onClick={() => onOpenConsultation('Personality Development & Soft skills', 'Group Discussion (GD) Prep')}
+            className="sqa-card-btn mt-6 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700"
+          >
+            <span>Join GD Cohort</span>
+            <span className="font-bold transition-transform duration-200 group-hover:translate-x-1">→</span>
           </button>
         </div>
 
@@ -299,8 +349,13 @@ export default function PillarsSection({ onOpenConsultation, onOpenApply }) {
               <div>• Corporate Networking Agility</div>
             </div>
           </div>
-          <button onClick={() => onOpenConsultation('Personality Development & Soft skills', 'Professional Presence')} className="mt-6 text-xs font-bold text-emerald-700 hover:text-emerald-950 flex items-center gap-1 transition-colors cursor-pointer group-hover:translate-x-0.5">
-            <span>Master Presence</span> &rarr;
+          <button
+            type="button"
+            onClick={() => onOpenConsultation('Personality Development & Soft skills', 'Professional Presence')}
+            className="sqa-card-btn mt-6 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700"
+          >
+            <span>Master Presence</span>
+            <span className="font-bold transition-transform duration-200 group-hover:translate-x-1">→</span>
           </button>
         </div>
       </div>
@@ -324,8 +379,13 @@ export default function PillarsSection({ onOpenConsultation, onOpenApply }) {
               Quantitative aptitude, logical deduction, data interpretation, and speed math drills to ace primary recruitment filter rounds.
             </p>
           </div>
-          <button onClick={() => onOpenConsultation('Corporate Internship & placement support', 'Aptitude & Reasoning')} className="text-xs font-bold text-teal-700 hover:text-teal-950 flex items-center gap-1 transition-colors cursor-pointer group-hover:translate-x-0.5">
-            <span>Practice Drills</span> &rarr;
+          <button
+            type="button"
+            onClick={() => onOpenConsultation('Corporate Internship & placement support', 'Aptitude & Reasoning')}
+            className="sqa-card-btn mt-4 py-2 px-3 bg-gradient-to-r from-teal-600 to-cyan-600 hover:from-teal-700 hover:to-cyan-700"
+          >
+            <span>Practice Drills</span>
+            <span className="font-bold transition-transform duration-200 group-hover:translate-x-1">→</span>
           </button>
         </div>
 
@@ -338,8 +398,13 @@ export default function PillarsSection({ onOpenConsultation, onOpenApply }) {
               Core functional competencies tailored for specific roles: Financial analysis, Marketing tech stacks, Full-stack coding, and HR operations.
             </p>
           </div>
-          <button onClick={() => onOpenConsultation('Corporate Internship & placement support', 'Domain Specific Knowledge')} className="text-xs font-bold text-teal-700 hover:text-teal-950 flex items-center gap-1 transition-colors cursor-pointer group-hover:translate-x-0.5">
-            <span>Deep Dive</span> &rarr;
+          <button
+            type="button"
+            onClick={() => onOpenConsultation('Corporate Internship & placement support', 'Domain Specific Knowledge')}
+            className="sqa-card-btn mt-4 py-2 px-3 bg-gradient-to-r from-teal-600 to-cyan-600 hover:from-teal-700 hover:to-cyan-700"
+          >
+            <span>Deep Dive</span>
+            <span className="font-bold transition-transform duration-200 group-hover:translate-x-1">→</span>
           </button>
         </div>
 
@@ -352,8 +417,13 @@ export default function PillarsSection({ onOpenConsultation, onOpenApply }) {
               ATS keyword architecture, CAR (Context-Action-Result) impact bullets, GitHub code repositories, and online portfolio audits.
             </p>
           </div>
-          <button onClick={() => onOpenConsultation('Corporate Internship & placement support', 'Resume & Portfolio Studio')} className="text-xs font-bold text-teal-700 hover:text-teal-950 flex items-center gap-1 transition-colors cursor-pointer group-hover:translate-x-0.5">
-            <span>Audit Resume</span> &rarr;
+          <button
+            type="button"
+            onClick={() => onOpenConsultation('Corporate Internship & placement support', 'Resume & Portfolio Studio')}
+            className="sqa-card-btn mt-4 py-2 px-3 bg-gradient-to-r from-teal-600 to-cyan-600 hover:from-teal-700 hover:to-cyan-700"
+          >
+            <span>Audit Resume</span>
+            <span className="font-bold transition-transform duration-200 group-hover:translate-x-1">→</span>
           </button>
         </div>
 
@@ -366,8 +436,13 @@ export default function PillarsSection({ onOpenConsultation, onOpenApply }) {
               Algorithmic candidate profiling matching verified skills, certifications, and target compensation against employer vacancies.
             </p>
           </div>
-          <button onClick={() => onOpenApply('Profile Matching Intake')} className="text-xs font-bold text-teal-700 hover:text-teal-950 flex items-center gap-1 transition-colors cursor-pointer group-hover:translate-x-0.5">
-            <span>Submit Profile</span> &rarr;
+          <button
+            type="button"
+            onClick={() => onOpenApply('Profile Matching Intake')}
+            className="sqa-card-btn mt-4 py-2 px-3 bg-gradient-to-r from-teal-600 to-cyan-600 hover:from-teal-700 hover:to-cyan-700"
+          >
+            <span>Submit Profile</span>
+            <span className="font-bold transition-transform duration-200 group-hover:translate-x-1">→</span>
           </button>
         </div>
 
@@ -380,8 +455,13 @@ export default function PillarsSection({ onOpenConsultation, onOpenApply }) {
               Direct HR liaison, candidate pitching to hiring managers, dedicated interview scheduling, and post-interview feedback coordination.
             </p>
           </div>
-          <button onClick={() => onOpenApply('Interview Facilitation Scheduling')} className="text-xs font-bold text-teal-700 hover:text-teal-950 flex items-center gap-1 transition-colors cursor-pointer group-hover:translate-x-0.5">
-            <span>Connect to HR</span> &rarr;
+          <button
+            type="button"
+            onClick={() => onOpenApply('Interview Facilitation Scheduling')}
+            className="sqa-card-btn mt-4 py-2 px-3 bg-gradient-to-r from-teal-600 to-cyan-600 hover:from-teal-700 hover:to-cyan-700"
+          >
+            <span>Connect to HR</span>
+            <span className="font-bold transition-transform duration-200 group-hover:translate-x-1">→</span>
           </button>
         </div>
       </div>
@@ -442,9 +522,14 @@ export default function PillarsSection({ onOpenConsultation, onOpenApply }) {
         </div>
       </div>
 
-      <div className="mt-8 text-center">
-        <button onClick={() => onOpenConsultation('Start-up & Market Research', 'Venture Validation & Investor Pitch Clinic')} className="px-6 py-3 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 text-brand-950 font-bold text-xs shadow-lg transition">
-          Validate Your Venture with SQA Incubator
+      <div className="mt-10 text-center">
+        <button
+          type="button"
+          onClick={() => onOpenConsultation('Start-up & Market Research', 'Venture Validation & Investor Pitch Clinic')}
+          className="px-8 py-3.5 rounded-2xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-slate-950 font-bold text-sm shadow-md hover:shadow-xl transition-all duration-200 inline-flex items-center gap-2.5 border-0 cursor-pointer active:scale-[0.99]"
+        >
+          <span>Validate Your Venture with SQA Incubator</span>
+          <span className="font-bold text-base transition-transform duration-200 group-hover:translate-x-1">→</span>
         </button>
       </div>
     </section>

@@ -4,7 +4,8 @@ const validate = require('../../middleware/validate');
 const {
   createMappingSchema,
   companyReviewSchema,
-  withdrawMappingSchema
+  withdrawMappingSchema,
+  executeActionSchema
 } = require('./mappings.schema');
 const mappingsController = require('./mappings.controller');
 
@@ -45,6 +46,29 @@ router.get(
   '/jobs/:jobId',
   authenticate,
   mappingsController.list
+);
+
+// Execute candidate action workflow (Shortlist, Interview, Select, Offer, Reject, Withdraw, etc.)
+router.patch(
+  '/:id/action',
+  authenticate,
+  requireRole('admin', 'staff'),
+  validate(executeActionSchema),
+  mappingsController.executeAction
+);
+
+// Get complete history of candidate mapping actions
+router.get(
+  '/:id/history',
+  authenticate,
+  mappingsController.getHistory
+);
+
+// Get match score breakdown and skill match details
+router.get(
+  '/:id/match-details',
+  authenticate,
+  mappingsController.getMatchDetails
 );
 
 // Company review actions (viewed, shortlisted, confirmed, rejected, hold)

@@ -183,7 +183,7 @@ export default function HeroSection({
               <button
                 type="button"
                 onClick={onOpenWizard}
-                className="w-full mt-2 py-2.5 rounded-xl bg-gradient-to-r from-brand-teal to-brand-accent text-white font-bold text-xs transition shadow-lg"
+                className="w-full mt-2 py-2.5 rounded-xl bg-gradient-to-r from-teal-600 to-emerald-600 hover:from-teal-700 hover:to-emerald-700 text-white font-bold text-xs transition-all shadow-md hover:shadow-lg border-0 cursor-pointer active:scale-[0.99]"
               >
                 Run Diagnostic Assessment
               </button>

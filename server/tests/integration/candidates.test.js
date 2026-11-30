@@ -344,6 +344,22 @@ describe('Phase 5: Candidates Module', () => {
       expect(c2).toBeDefined();
     });
 
+    it('processes CSV template upload without zip parsing error', async () => {
+      const csvContent =
+        'Name,Email,Mobile,Gender,Experience,Current Company,Current Designation,Current Salary,Expected Salary,Notice Period,Skills,Resume File\n' +
+        'Csv One,csv1@test.com,9777777771,male,4,Infosys,Senior Developer,700000,1000000,30,"Node.js, React",csv1.pdf\n';
+
+      const res = await request(app)
+        .post('/api/v1/candidates/bulk')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .attach('file', Buffer.from(csvContent, 'utf8'), 'Candidate_Bulk_Import_Template.csv');
+
+      expect(res.status).toBe(200);
+      expect(res.body.success).toBe(true);
+      expect(res.body.data.total_rows).toBe(1);
+      expect(res.body.data.imported_count).toBe(1);
+    });
+
     it('GET /api/v1/candidates/template downloads standard bulk Excel spreadsheet template', async () => {
       const res = await request(app)
         .get('/api/v1/candidates/template')

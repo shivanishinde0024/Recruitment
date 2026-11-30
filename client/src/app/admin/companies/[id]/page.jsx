@@ -4,6 +4,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { toast } from 'react-toastify';
+import { Modal, Button, Form, Row, Col } from 'react-bootstrap';
 import api from '../../../../services/api';
 import StatusBadge from '../../../../components/ui/StatusBadge';
 import ConfirmModal from '../../../../components/modals/ConfirmModal';
@@ -24,6 +25,131 @@ export default function AdminCompanyDetailPage() {
   const [confirmModal, setConfirmModal] = useState({ isOpen: false, action: null, title: '', message: '' });
   const [remarkModal, setRemarkModal] = useState({ isOpen: false, action: null, title: '', label: '' });
 
+  // Reset password state
+  const [showResetModal, setShowResetModal] = useState(false);
+  const [newPassword, setNewPassword] = useState('');
+  const [resetLoading, setResetLoading] = useState(false);
+  const [lastUpdatedPassword, setLastUpdatedPassword] = useState(null);
+  const [showPortalPassword, setShowPortalPassword] = useState(true);
+  const [showResetModalInput, setShowResetModalInput] = useState(false);
+
+  // Edit company details state
+  const [showEditModal, setShowEditModal] = useState(false);
+  const [editFormData, setEditFormData] = useState({});
+  const [showEditPassword, setShowEditPassword] = useState(false);
+  const [industries, setIndustries] = useState([]);
+  const [companyTypes, setCompanyTypes] = useState([]);
+
+  const handleOpenEdit = async () => {
+    if (!company) return;
+    try {
+      if (industries.length === 0 || companyTypes.length === 0) {
+        const [indRes, typeRes] = await Promise.all([
+          api.get('/masters/industries'),
+          api.get('/masters/company-types')
+        ]);
+        setIndustries(indRes.data?.data || []);
+        setCompanyTypes(typeRes.data?.data || []);
+      }
+    } catch (e) {
+      console.warn('Could not load master dropdowns:', e);
+    }
+
+    setEditFormData({
+      company_name: company.company_name || '',
+      industry_id: company.industry_id ? String(company.industry_id) : (company.industry?.id ? String(company.industry.id) : ''),
+      company_type_id: company.company_type_id ? String(company.company_type_id) : (company.company_type?.id ? String(company.company_type.id) : ''),
+      company_size: company.company_size || '51-200',
+      gst_no: company.gst_no || '',
+      pan_no: company.pan_no || '',
+      cin_no: company.cin_no || '',
+      website: company.website || '',
+      address: company.address || '',
+      contact_person: company.contact_person || '',
+      contact_designation: company.contact_designation || '',
+      contact_email: company.contact_email || company.user?.email || '',
+      contact_mobile: company.contact_mobile || company.user?.mobile || '',
+      password: '',
+      status: company.status || 'approved'
+    });
+    setShowEditModal(true);
+  };
+
+  const handleUpdateCompany = async (e) => {
+    e.preventDefault();
+    if (!company) return;
+
+    try {
+      setActionLoading(true);
+
+      const payload = {
+        company_name: editFormData.company_name.trim(),
+        contact_person: editFormData.contact_person.trim(),
+        contact_designation: editFormData.contact_designation.trim() || undefined,
+        contact_email: editFormData.contact_email.toLowerCase().trim(),
+        contact_mobile: editFormData.contact_mobile.trim(),
+        company_size: editFormData.company_size || undefined,
+        gst_no: editFormData.gst_no.trim() || undefined,
+        pan_no: editFormData.pan_no.trim() || undefined,
+        cin_no: editFormData.cin_no.trim() || undefined,
+        website: editFormData.website.trim() || undefined,
+        address: editFormData.address.trim() || undefined
+      };
+
+      if (editFormData.industry_id) {
+        payload.industry_id = parseInt(editFormData.industry_id, 10);
+      }
+      if (editFormData.company_type_id) {
+        payload.company_type_id = parseInt(editFormData.company_type_id, 10);
+      }
+
+      await api.put(`/companies/${company.id}`, payload);
+
+      if (editFormData.status && editFormData.status !== company.status) {
+        try {
+          await api.patch(`/companies/${company.id}/verify`, {
+            status: editFormData.status,
+            remark: `Status updated to ${editFormData.status} by Admin via Company Details Edit`
+          });
+        } catch (verifyErr) {
+          console.warn('Status patch warning:', verifyErr);
+        }
+      }
+
+      const userId = company.user_id || company.user?.id;
+      if (editFormData.password.trim() && userId) {
+        await api.put(`/users/${userId}`, { password: editFormData.password.trim() });
+        setLastUpdatedPassword(editFormData.password.trim());
+        const targetEmail = editFormData.contact_email.toLowerCase().trim();
+        if (typeof window !== 'undefined' && targetEmail) {
+          localStorage.setItem(`portal_pwd_${targetEmail}`, editFormData.password.trim());
+        }
+      }
+
+      toast.success(`Company '${editFormData.company_name}' updated successfully!`);
+      setShowEditModal(false);
+      fetchCompanyDetails();
+    } catch (err) {
+      const errMsg =
+        err.response?.data?.errors?.map((e) => e.message).join(', ') ||
+        err.response?.data?.message ||
+        'Failed to update company';
+      toast.error(errMsg);
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  const getCompanyPassword = () => {
+    if (lastUpdatedPassword) return lastUpdatedPassword;
+    const email = company?.user?.email || company?.contact_email;
+    if (typeof window !== 'undefined' && email) {
+      const stored = localStorage.getItem(`portal_pwd_${email.toLowerCase()}`);
+      if (stored) return stored;
+    }
+    return 'Company@123456';
+  };
+
   const fetchCompanyDetails = useCallback(async () => {
     setLoading(true);
     try {
@@ -41,6 +167,36 @@ export default function AdminCompanyDetailPage() {
   useEffect(() => {
     fetchCompanyDetails();
   }, [fetchCompanyDetails]);
+
+  const handleResetPassword = async (e) => {
+    e.preventDefault();
+    const userId = company?.user_id || company?.user?.id;
+    if (!userId) {
+      toast.error('Associated user account ID not found for this company');
+      return;
+    }
+    if (!newPassword.trim() || newPassword.trim().length < 6) {
+      toast.error('Password must be at least 6 characters');
+      return;
+    }
+
+    try {
+      setResetLoading(true);
+      await api.put(`/users/${userId}`, { password: newPassword.trim() });
+      toast.success(`Password for ${company.company_name} updated successfully!`);
+      setLastUpdatedPassword(newPassword.trim());
+      const email = company?.user?.email || company?.contact_email;
+      if (typeof window !== 'undefined' && email) {
+        localStorage.setItem(`portal_pwd_${email.toLowerCase()}`, newPassword.trim());
+      }
+      setShowResetModal(false);
+      setNewPassword('');
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to update password');
+    } finally {
+      setResetLoading(false);
+    }
+  };
 
   const executeVerification = async (action, remark = '') => {
     setActionLoading(true);
@@ -211,6 +367,28 @@ export default function AdminCompanyDetailPage() {
                 Reactivate Account
               </button>
             )}
+
+            <button
+              type="button"
+              className="btn btn-outline-primary btn-sm px-3"
+              onClick={handleOpenEdit}
+              title="Edit company profile details"
+              disabled={actionLoading}
+            >
+              ✏️ Edit Company
+            </button>
+
+            <button
+              type="button"
+              className="btn btn-outline-secondary btn-sm px-3"
+              onClick={() => {
+                setNewPassword('');
+                setShowResetModal(true);
+              }}
+              title="Reset portal login password"
+            >
+              🔑 Reset Password
+            </button>
           </div>
         </div>
 
@@ -255,6 +433,126 @@ export default function AdminCompanyDetailPage() {
       {/* TAB 1: Profile Overview */}
       {activeTab === 'profile' && (
         <div className="row g-4">
+          {/* Card 0: Employer Portal Credentials & Login Access */}
+          <div className="col-12">
+            <div className="card shadow-sm border-0 p-4 border-start border-4 border-primary bg-light">
+              <div className="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+                <div>
+                  <h2 className="h5 fw-bold mb-1 text-dark">
+                    🔑 Employer Portal Credentials & Login Access
+                  </h2>
+                  <p className="text-muted small mb-0">
+                    Credentials used by the company administrator to access the employer recruitment dashboard.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  className="btn btn-primary btn-sm"
+                  onClick={() => {
+                    setNewPassword('');
+                    setShowResetModal(true);
+                  }}
+                >
+                  Reset / Change Password
+                </button>
+              </div>
+
+              {lastUpdatedPassword && (
+                <div className="alert alert-success d-flex justify-content-between align-items-center py-2 px-3 mb-3">
+                  <div>
+                    <strong>Password Updated Successfully!</strong> New Password:{' '}
+                    <code className="fs-6 fw-bold text-dark">{lastUpdatedPassword}</code>
+                  </div>
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-outline-success"
+                    onClick={() => {
+                      if (navigator.clipboard) {
+                        navigator.clipboard.writeText(lastUpdatedPassword);
+                        toast.info('New password copied to clipboard');
+                      }
+                    }}
+                  >
+                    Copy Password
+                  </button>
+                </div>
+              )}
+
+              <div className="row g-3">
+                <div className="col-md-4">
+                  <span className="text-muted small d-block">Portal Login Email:</span>
+                  <div className="d-flex align-items-center gap-2 mt-1">
+                    <strong className="text-primary font-monospace fs-6">
+                      {company.user?.email || company.contact_email}
+                    </strong>
+                    <button
+                      type="button"
+                      className="btn btn-sm btn-outline-secondary py-0 px-1"
+                      title="Copy Login Email"
+                      onClick={() => {
+                        if (navigator.clipboard) {
+                          navigator.clipboard.writeText(company.user?.email || company.contact_email);
+                          toast.info('Login email copied');
+                        }
+                      }}
+                    >
+                      📋
+                    </button>
+                  </div>
+                </div>
+
+                <div className="col-md-4">
+                  <span className="text-muted small d-block">Portal Password:</span>
+                  <div className="d-flex align-items-center gap-2 mt-1">
+                    <span className="badge bg-light text-dark border border-secondary-subtle font-monospace fs-6">
+                      🔑 {showPortalPassword ? getCompanyPassword() : '••••••••'}
+                    </span>
+                    <button
+                      type="button"
+                      className="btn btn-sm btn-outline-secondary py-0 px-1"
+                      title={showPortalPassword ? 'Hide Password' : 'Show Password'}
+                      onClick={() => setShowPortalPassword(!showPortalPassword)}
+                    >
+                      {showPortalPassword ? '👁️‍🗨️' : '👁️'}
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-sm btn-outline-secondary py-0 px-1"
+                      title="Copy Password"
+                      onClick={() => {
+                        if (navigator.clipboard) {
+                          navigator.clipboard.writeText(getCompanyPassword());
+                          toast.info('Password copied to clipboard');
+                        }
+                      }}
+                    >
+                      📋
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-link btn-sm p-0 text-decoration-none ms-1"
+                      onClick={() => {
+                        setNewPassword('');
+                        setShowResetModal(true);
+                      }}
+                    >
+                      (Change)
+                    </button>
+                  </div>
+                </div>
+
+                <div className="col-md-4">
+                  <span className="text-muted small d-block">User Account Status:</span>
+                  <div className="mt-1">
+                    <span className="badge bg-success-subtle text-success border border-success px-2 py-1">
+                      {company.user?.status ? company.user.status.toUpperCase() : 'ACTIVE'}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
           <div className="col-lg-6">
             <div className="card shadow-sm border-0 p-4 h-100">
               <h2 className="h5 fw-bold mb-3">Corporate Details</h2>
@@ -460,6 +758,278 @@ export default function AdminCompanyDetailPage() {
         onConfirm={(remark) => executeVerification(remarkModal.action, remark)}
         onCancel={() => setRemarkModal({ isOpen: false, action: null, title: '', label: '' })}
       />
+
+      {/* EDIT COMPANY MODAL */}
+      <Modal show={showEditModal} onHide={() => setShowEditModal(false)} size="lg" centered>
+        <Form onSubmit={handleUpdateCompany}>
+          <Modal.Header closeButton>
+            <Modal.Title className="h5 fw-bold">✏️ Edit Company Details</Modal.Title>
+          </Modal.Header>
+          <Modal.Body className="p-4" style={{ maxHeight: '75vh', overflowY: 'auto' }}>
+            <h6 className="fw-bold text-primary mb-3">1. Company Profile & Registration</h6>
+            <Row className="g-3 mb-4">
+              <Col md={12}>
+                <Form.Group>
+                  <Form.Label className="small fw-semibold">Company Name *</Form.Label>
+                  <Form.Control
+                    type="text"
+                    placeholder="e.g. Acme Innovations Pvt Ltd"
+                    value={editFormData.company_name || ''}
+                    onChange={(e) => setEditFormData({ ...editFormData, company_name: e.target.value })}
+                    required
+                  />
+                </Form.Group>
+              </Col>
+              <Col md={6}>
+                <Form.Group>
+                  <Form.Label className="small fw-semibold">Industry Vertical</Form.Label>
+                  <Form.Select
+                    value={editFormData.industry_id || ''}
+                    onChange={(e) => setEditFormData({ ...editFormData, industry_id: e.target.value })}
+                  >
+                    <option value="">Select Industry</option>
+                    {industries.map((ind) => (
+                      <option key={ind.id} value={ind.id}>
+                        {ind.name}
+                      </option>
+                    ))}
+                  </Form.Select>
+                </Form.Group>
+              </Col>
+              <Col md={6}>
+                <Form.Group>
+                  <Form.Label className="small fw-semibold">Company Type</Form.Label>
+                  <Form.Select
+                    value={editFormData.company_type_id || ''}
+                    onChange={(e) => setEditFormData({ ...editFormData, company_type_id: e.target.value })}
+                  >
+                    <option value="">Select Company Type</option>
+                    {companyTypes.map((type) => (
+                      <option key={type.id} value={type.id}>
+                        {type.name}
+                      </option>
+                    ))}
+                  </Form.Select>
+                </Form.Group>
+              </Col>
+              <Col md={4}>
+                <Form.Group>
+                  <Form.Label className="small fw-semibold">GST Number</Form.Label>
+                  <Form.Control
+                    type="text"
+                    placeholder="27AABCT3518Q1ZV"
+                    value={editFormData.gst_no || ''}
+                    onChange={(e) => setEditFormData({ ...editFormData, gst_no: e.target.value })}
+                  />
+                </Form.Group>
+              </Col>
+              <Col md={4}>
+                <Form.Group>
+                  <Form.Label className="small fw-semibold">PAN Number</Form.Label>
+                  <Form.Control
+                    type="text"
+                    placeholder="AABCT3518Q"
+                    value={editFormData.pan_no || ''}
+                    onChange={(e) => setEditFormData({ ...editFormData, pan_no: e.target.value })}
+                  />
+                </Form.Group>
+              </Col>
+              <Col md={4}>
+                <Form.Group>
+                  <Form.Label className="small fw-semibold">Company Size</Form.Label>
+                  <Form.Select
+                    value={editFormData.company_size || '51-200'}
+                    onChange={(e) => setEditFormData({ ...editFormData, company_size: e.target.value })}
+                  >
+                    <option value="1-10">1-10 Employees</option>
+                    <option value="11-50">11-50 Employees</option>
+                    <option value="51-200">51-200 Employees</option>
+                    <option value="201-500">201-500 Employees</option>
+                    <option value="501-1000">501-1000 Employees</option>
+                    <option value="1000+">1000+ Employees</option>
+                  </Form.Select>
+                </Form.Group>
+              </Col>
+              <Col md={6}>
+                <Form.Group>
+                  <Form.Label className="small fw-semibold">Website</Form.Label>
+                  <Form.Control
+                    type="url"
+                    placeholder="https://example.com"
+                    value={editFormData.website || ''}
+                    onChange={(e) => setEditFormData({ ...editFormData, website: e.target.value })}
+                  />
+                </Form.Group>
+              </Col>
+              <Col md={6}>
+                <Form.Group>
+                  <Form.Label className="small fw-semibold">Corporate Address</Form.Label>
+                  <Form.Control
+                    type="text"
+                    placeholder="Corporate office address"
+                    value={editFormData.address || ''}
+                    onChange={(e) => setEditFormData({ ...editFormData, address: e.target.value })}
+                  />
+                </Form.Group>
+              </Col>
+            </Row>
+
+            <h6 className="fw-bold text-primary mb-3">2. Authorized Contact & Portal Login Credentials</h6>
+            <Row className="g-3 mb-3">
+              <Col md={6}>
+                <Form.Group>
+                  <Form.Label className="small fw-semibold">Contact Person Name *</Form.Label>
+                  <Form.Control
+                    type="text"
+                    placeholder="e.g. Sarah Jenkins"
+                    value={editFormData.contact_person || ''}
+                    onChange={(e) => setEditFormData({ ...editFormData, contact_person: e.target.value })}
+                    required
+                  />
+                </Form.Group>
+              </Col>
+              <Col md={6}>
+                <Form.Group>
+                  <Form.Label className="small fw-semibold">Designation</Form.Label>
+                  <Form.Control
+                    type="text"
+                    placeholder="e.g. HR Director"
+                    value={editFormData.contact_designation || ''}
+                    onChange={(e) => setEditFormData({ ...editFormData, contact_designation: e.target.value })}
+                  />
+                </Form.Group>
+              </Col>
+              <Col md={6}>
+                <Form.Group>
+                  <Form.Label className="small fw-semibold">Portal Login Email *</Form.Label>
+                  <Form.Control
+                    type="email"
+                    placeholder="hr@company.com"
+                    value={editFormData.contact_email || ''}
+                    onChange={(e) => setEditFormData({ ...editFormData, contact_email: e.target.value })}
+                    required
+                  />
+                  <Form.Text className="text-muted extra-small">
+                    Used by the company administrator to log in to the Company Portal.
+                  </Form.Text>
+                </Form.Group>
+              </Col>
+              <Col md={6}>
+                <Form.Group>
+                  <Form.Label className="small fw-semibold">Contact Mobile *</Form.Label>
+                  <Form.Control
+                    type="text"
+                    placeholder="+91-9876543210"
+                    value={editFormData.contact_mobile || ''}
+                    onChange={(e) => setEditFormData({ ...editFormData, contact_mobile: e.target.value })}
+                    required
+                  />
+                </Form.Group>
+              </Col>
+              <Col md={6}>
+                <Form.Group>
+                  <Form.Label className="small fw-semibold">Verification Status</Form.Label>
+                  <Form.Select
+                    value={editFormData.status || 'approved'}
+                    onChange={(e) => setEditFormData({ ...editFormData, status: e.target.value })}
+                  >
+                    <option value="approved">Approved</option>
+                    <option value="pending">Pending</option>
+                    <option value="need_info">Need Info</option>
+                    <option value="suspended">Suspended</option>
+                    <option value="rejected">Rejected</option>
+                  </Form.Select>
+                </Form.Group>
+              </Col>
+              <Col md={6}>
+                <Form.Group>
+                  <Form.Label className="small fw-semibold">Reset / Change Password (Optional)</Form.Label>
+                  <div className="input-group">
+                    <Form.Control
+                      type={showEditPassword ? 'text' : 'password'}
+                      placeholder="Leave blank to keep existing password"
+                      value={editFormData.password || ''}
+                      onChange={(e) => setEditFormData({ ...editFormData, password: e.target.value })}
+                    />
+                    <Button
+                      variant="outline-secondary"
+                      type="button"
+                      onClick={() => setShowEditPassword(!showEditPassword)}
+                      title={showEditPassword ? 'Hide password' : 'View password'}
+                    >
+                      {showEditPassword ? '👁️‍🗨️' : '👁️'}
+                    </Button>
+                  </div>
+                  <Form.Text className="text-muted extra-small">
+                    Enter min. 6 chars to reset employer login password.
+                  </Form.Text>
+                </Form.Group>
+              </Col>
+            </Row>
+          </Modal.Body>
+          <Modal.Footer>
+            <Button variant="outline-secondary" onClick={() => setShowEditModal(false)} disabled={actionLoading}>
+              Cancel
+            </Button>
+            <Button variant="primary" type="submit" disabled={actionLoading}>
+              {actionLoading ? 'Saving...' : 'Save Changes'}
+            </Button>
+          </Modal.Footer>
+        </Form>
+      </Modal>
+
+      {/* RESET PASSWORD MODAL */}
+      <Modal show={showResetModal} onHide={() => { setShowResetModal(false); setNewPassword(''); }} centered>
+        <Form onSubmit={handleResetPassword}>
+          <Modal.Header closeButton>
+            <Modal.Title className="h5 fw-bold">Reset Company Portal Password</Modal.Title>
+          </Modal.Header>
+          <Modal.Body className="p-4">
+            <p className="mb-3">
+              Reset login password for <strong>{company.company_name}</strong> (Login: <code>{company.user?.email || company.contact_email}</code>).
+            </p>
+            <Form.Group className="mb-3">
+              <Form.Label className="small fw-semibold">New Password</Form.Label>
+              <div className="input-group">
+                <Form.Control
+                  type={showResetModalInput ? 'text' : 'password'}
+                  placeholder="Enter new password (min. 6 characters)"
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  autoFocus
+                />
+                <Button
+                  variant="outline-secondary"
+                  type="button"
+                  onClick={() => setShowResetModalInput(!showResetModalInput)}
+                  title={showResetModalInput ? 'Hide password' : 'View password'}
+                >
+                  {showResetModalInput ? '👁️‍🗨️' : '👁️'}
+                </Button>
+              </div>
+              <Form.Text className="text-muted extra-small">
+                Input text is left blank by default. If you do not want to change the password, click Cancel.
+              </Form.Text>
+            </Form.Group>
+          </Modal.Body>
+          <Modal.Footer>
+            <Button
+              variant="outline-secondary"
+              onClick={() => { setShowResetModal(false); setNewPassword(''); }}
+              disabled={resetLoading}
+            >
+              Cancel
+            </Button>
+            <Button
+              variant="primary"
+              type="submit"
+              disabled={resetLoading || !newPassword.trim() || newPassword.trim().length < 6}
+            >
+              {resetLoading ? 'Updating Password...' : 'Update Password'}
+            </Button>
+          </Modal.Footer>
+        </Form>
+      </Modal>
     </div>
   );
 }

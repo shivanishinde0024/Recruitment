@@ -9,6 +9,15 @@ const register = asyncHandler(async (req, res) => {
   return created(res, result, 'Company registered successfully. Verification pending.');
 });
 
+const create = asyncHandler(async (req, res) => {
+  const payload = {
+    ...req.body,
+    status: req.body.status || 'approved'
+  };
+  const result = await companiesService.registerCompany(payload, req.files || {}, req);
+  return created(res, result, 'Company created successfully');
+});
+
 const list = asyncHandler(async (req, res) => {
   const result = await companiesService.listCompanies(req.query, req.user);
   return ok(res, result.items, 'Companies retrieved successfully', result.meta);
@@ -54,6 +63,7 @@ const remove = asyncHandler(async (req, res) => {
 
 module.exports = {
   register,
+  create,
   list,
   getById,
   verify,

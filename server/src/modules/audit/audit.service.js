@@ -52,7 +52,7 @@ async function listAuditLogs(query) {
 
   return {
     data: formatted,
-    meta: buildMeta(total, page, limit)
+    meta: buildMeta(page, limit, total)
   };
 }
 

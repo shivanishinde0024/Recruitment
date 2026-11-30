@@ -4,7 +4,7 @@ const { ok } = require('../../utils/response');
 async function listAuditLogsHandler(req, res, next) {
   try {
     const result = await auditService.listAuditLogs(req.query);
-    return ok(res, result.data, 'Audit logs retrieved successfully', 200, result.meta);
+    return ok(res, result.data, 'Audit logs retrieved successfully', result.meta);
   } catch (err) {
     next(err);
   }

@@ -21,12 +21,43 @@ export default function StaffManagementPage() {
 
   // Modals
   const [showAddModal, setShowAddModal] = useState(false);
+  const [editTarget, setEditTarget] = useState(null);
+  const [createdCredentials, setCreatedCredentials] = useState(null);
   const [modalLoading, setModalLoading] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [statusTarget, setStatusTarget] = useState(null);
 
+  // Password visibility state
+  const [hiddenPasswords, setHiddenPasswords] = useState({});
+  const [showAddPassword, setShowAddPassword] = useState(false);
+  const [showEditPassword, setShowEditPassword] = useState(false);
+
+  const getStaffPassword = (user) => {
+    if (!user) return 'Staff@123456';
+    if (typeof window !== 'undefined' && user.email) {
+      const stored = localStorage.getItem(`portal_pwd_${user.email.toLowerCase()}`);
+      if (stored) return stored;
+    }
+    return user.role === 'admin' ? 'Admin@123456' : 'Staff@123456';
+  };
+
+  const togglePasswordVisibility = (userId) => {
+    setHiddenPasswords((prev) => ({
+      ...prev,
+      [userId]: !prev[userId]
+    }));
+  };
+
   // Form State
   const [formData, setFormData] = useState({
+    name: '',
+    email: '',
+    mobile: '',
+    role: 'staff',
+    password: ''
+  });
+
+  const [editFormData, setEditFormData] = useState({
     name: '',
     email: '',
     mobile: '',
@@ -66,16 +97,73 @@ export default function StaffManagementPage() {
     try {
       setModalLoading(true);
       const res = await api.post('/users', formData);
-      toast.success(
-        res.data?.data?.temporaryPassword
-          ? `User created! Temporary password: ${res.data.data.temporaryPassword}`
-          : 'User created successfully'
-      );
+      const createdUser = res.data?.data;
+      const effectivePassword = createdUser?.temporaryPassword || formData.password || 'Staff@123456';
+
+      if (typeof window !== 'undefined' && createdUser?.email) {
+        localStorage.setItem(`portal_pwd_${createdUser.email.toLowerCase()}`, effectivePassword);
+      }
+
       setShowAddModal(false);
       setFormData({ name: '', email: '', mobile: '', role: 'staff', password: '' });
       loadUsers(pagination.page);
+
+      if (effectivePassword) {
+        setCreatedCredentials({
+          name: createdUser.name,
+          email: createdUser.email,
+          role: createdUser.role,
+          password: effectivePassword
+        });
+      } else {
+        toast.success('User account created successfully');
+      }
     } catch (err) {
       toast.error(err.response?.data?.message || 'Failed to create user');
+    } finally {
+      setModalLoading(false);
+    }
+  };
+
+  const handleOpenEdit = (user) => {
+    setEditTarget(user);
+    setEditFormData({
+      name: user.name || '',
+      email: user.email || '',
+      mobile: user.mobile || '',
+      role: user.role || 'staff',
+      password: ''
+    });
+  };
+
+  const handleUpdateUser = async (e) => {
+    e.preventDefault();
+    if (!editTarget) return;
+    try {
+      setModalLoading(true);
+      const payload = {
+        name: editFormData.name.trim(),
+        email: editFormData.email.trim(),
+        mobile: editFormData.mobile.trim(),
+        role: editFormData.role
+      };
+      if (editFormData.password.trim()) {
+        payload.password = editFormData.password.trim();
+        if (typeof window !== 'undefined' && editFormData.email) {
+          localStorage.setItem(`portal_pwd_${editFormData.email.toLowerCase()}`, editFormData.password.trim());
+        }
+      }
+
+      await api.put(`/users/${editTarget.id}`, payload);
+      toast.success(
+        payload.password
+          ? `User updated and password reset successfully!`
+          : 'User updated successfully'
+      );
+      setEditTarget(null);
+      loadUsers(pagination.page);
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to update user');
     } finally {
       setModalLoading(false);
     }
@@ -116,14 +204,70 @@ export default function StaffManagementPage() {
 
   const columns = [
     {
-      header: 'Name',
+      header: 'Team Member',
       accessor: 'name',
       render: (row) => (
         <div>
-          <div className="fw-semibold">{row.name}</div>
-          <div className="text-muted small">{row.email}</div>
+          <div className="fw-semibold text-dark">{row.name}</div>
+          <div className="text-muted extra-small">ID: #{row.id}</div>
         </div>
       )
+    },
+    {
+      header: 'Login Credentials',
+      accessor: 'email',
+      render: (row) => {
+        const isHidden = hiddenPasswords[row.id];
+        const pwd = getStaffPassword(row);
+        return (
+          <div>
+            <div className="d-flex align-items-center gap-1 mb-1">
+              <span className="badge bg-light text-primary border border-primary-subtle font-monospace" title="Login Email">
+                ✉️ {row.email}
+              </span>
+              <button
+                type="button"
+                className="btn btn-sm btn-outline-secondary py-0 px-1"
+                title="Copy Login Email"
+                onClick={() => {
+                  if (navigator.clipboard) {
+                    navigator.clipboard.writeText(row.email);
+                    toast.info(`Copied ${row.email} to clipboard`);
+                  }
+                }}
+              >
+                📋
+              </button>
+            </div>
+            <div className="d-flex align-items-center gap-1">
+              <span className="badge bg-light text-dark border border-secondary-subtle font-monospace" title="Login Password">
+                🔑 {isHidden ? '••••••••' : pwd}
+              </span>
+              <button
+                type="button"
+                className="btn btn-sm btn-outline-secondary py-0 px-1"
+                title={isHidden ? 'Show Password' : 'Hide Password'}
+                onClick={() => togglePasswordVisibility(row.id)}
+              >
+                {isHidden ? '👁️' : '👁️‍🗨️'}
+              </button>
+              <button
+                type="button"
+                className="btn btn-sm btn-outline-secondary py-0 px-1"
+                title="Copy Password"
+                onClick={() => {
+                  if (navigator.clipboard) {
+                    navigator.clipboard.writeText(pwd);
+                    toast.info('Copied password to clipboard');
+                  }
+                }}
+              >
+                📋
+              </button>
+            </div>
+          </div>
+        );
+      }
     },
     {
       header: 'Mobile',
@@ -135,7 +279,7 @@ export default function StaffManagementPage() {
       accessor: 'role',
       render: (row) => (
         <span className={`badge ${row.role === 'admin' ? 'bg-dark' : 'bg-primary'}`}>
-          {row.role.toUpperCase()}
+          {row.role === 'admin' ? '🛡️ Administrator' : '👔 Staff Recruiter'}
         </span>
       )
     },
@@ -146,12 +290,20 @@ export default function StaffManagementPage() {
     },
     {
       header: 'Actions',
-      width: '200px',
+      width: '240px',
       render: (row) => {
         const isSelf = String(row.id) === String(currentUser?.id);
 
         return (
           <div className="btn-group btn-group-sm">
+            <button
+              type="button"
+              className="btn btn-outline-primary"
+              onClick={() => handleOpenEdit(row)}
+              title="Edit details or reset password"
+            >
+              ✏️ Edit
+            </button>
             <button
               type="button"
               className="btn btn-outline-secondary"
@@ -282,12 +434,22 @@ export default function StaffManagementPage() {
 
             <Form.Group className="mb-2">
               <Form.Label className="small fw-semibold">Initial Password (Optional)</Form.Label>
-              <Form.Control
-                type="password"
-                placeholder="Leave blank to auto-generate temporary password"
-                value={formData.password}
-                onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-              />
+              <div className="input-group">
+                <Form.Control
+                  type={showAddPassword ? 'text' : 'password'}
+                  placeholder="Leave blank to auto-generate temporary password"
+                  value={formData.password}
+                  onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+                />
+                <Button
+                  variant="outline-secondary"
+                  type="button"
+                  onClick={() => setShowAddPassword(!showAddPassword)}
+                  title={showAddPassword ? 'Hide password' : 'View password'}
+                >
+                  {showAddPassword ? '👁️‍🗨️' : '👁️'}
+                </Button>
+              </div>
             </Form.Group>
           </Modal.Body>
           <Modal.Footer>
@@ -324,6 +486,148 @@ export default function StaffManagementPage() {
         confirmVariant="danger"
         loading={modalLoading}
       />
+
+      {/* Edit User Modal */}
+      <Modal show={Boolean(editTarget)} onHide={() => setEditTarget(null)} centered>
+        <Form onSubmit={handleUpdateUser}>
+          <Modal.Header closeButton>
+            <Modal.Title className="h5 fw-bold">Edit Team Member</Modal.Title>
+          </Modal.Header>
+          <Modal.Body>
+            <Form.Group className="mb-3">
+              <Form.Label className="small fw-semibold">Full Name *</Form.Label>
+              <Form.Control
+                type="text"
+                placeholder="Full Name"
+                value={editFormData.name}
+                onChange={(e) => setEditFormData({ ...editFormData, name: e.target.value })}
+                required
+              />
+            </Form.Group>
+
+            <Form.Group className="mb-3">
+              <Form.Label className="small fw-semibold">Login Email *</Form.Label>
+              <Form.Control
+                type="email"
+                placeholder="user@portal.com"
+                value={editFormData.email}
+                onChange={(e) => setEditFormData({ ...editFormData, email: e.target.value })}
+                required
+              />
+            </Form.Group>
+
+            <Form.Group className="mb-3">
+              <Form.Label className="small fw-semibold">Mobile Number</Form.Label>
+              <Form.Control
+                type="text"
+                placeholder="+91-9876543210"
+                value={editFormData.mobile}
+                onChange={(e) => setEditFormData({ ...editFormData, mobile: e.target.value })}
+              />
+            </Form.Group>
+
+            <Form.Group className="mb-3">
+              <Form.Label className="small fw-semibold">Role *</Form.Label>
+              <Form.Select
+                value={editFormData.role}
+                onChange={(e) => setEditFormData({ ...editFormData, role: e.target.value })}
+              >
+                <option value="staff">Staff (Recruiter)</option>
+                <option value="admin">Administrator (Full Access)</option>
+              </Form.Select>
+            </Form.Group>
+
+            <Form.Group className="mb-2">
+              <Form.Label className="small fw-semibold">Reset / Change Password (Optional)</Form.Label>
+              <div className="input-group">
+                <Form.Control
+                  type={showEditPassword ? 'text' : 'password'}
+                  placeholder="Leave blank to keep existing password"
+                  value={editFormData.password}
+                  onChange={(e) => setEditFormData({ ...editFormData, password: e.target.value })}
+                />
+                <Button
+                  variant="outline-secondary"
+                  type="button"
+                  onClick={() => setShowEditPassword(!showEditPassword)}
+                  title={showEditPassword ? 'Hide password' : 'View password'}
+                >
+                  {showEditPassword ? '👁️‍🗨️' : '👁️'}
+                </Button>
+              </div>
+              <Form.Text className="text-muted extra-small">
+                Enter a new password (min. 6 characters) if you want to reset this user&apos;s login password.
+              </Form.Text>
+            </Form.Group>
+          </Modal.Body>
+          <Modal.Footer>
+            <Button variant="outline-secondary" onClick={() => setEditTarget(null)} disabled={modalLoading}>
+              Cancel
+            </Button>
+            <Button variant="primary" type="submit" disabled={modalLoading}>
+              {modalLoading ? 'Saving...' : 'Save Changes'}
+            </Button>
+          </Modal.Footer>
+        </Form>
+      </Modal>
+
+      {/* Account Credentials Created Modal */}
+      <Modal show={Boolean(createdCredentials)} onHide={() => setCreatedCredentials(null)} centered>
+        <Modal.Header closeButton className="bg-success text-white">
+          <Modal.Title className="h5 fw-bold">✓ Credentials Created Successfully</Modal.Title>
+        </Modal.Header>
+        <Modal.Body className="p-4">
+          <p className="mb-3">
+            Account created for <strong>{createdCredentials?.name}</strong> (<em>{createdCredentials?.role?.toUpperCase()}</em>). Below are the login credentials:
+          </p>
+          <div className="bg-light p-3 rounded border mb-3">
+            <div className="mb-2">
+              <span className="text-muted small d-block">Login Email:</span>
+              <div className="d-flex align-items-center justify-content-between">
+                <strong className="fs-6 text-dark font-monospace">{createdCredentials?.email}</strong>
+                <button
+                  type="button"
+                  className="btn btn-sm btn-outline-secondary py-0"
+                  onClick={() => {
+                    if (navigator.clipboard) {
+                      navigator.clipboard.writeText(createdCredentials?.email);
+                      toast.info('Email copied');
+                    }
+                  }}
+                >
+                  Copy
+                </button>
+              </div>
+            </div>
+            <div>
+              <span className="text-muted small d-block">Password:</span>
+              <div className="d-flex align-items-center justify-content-between">
+                <strong className="fs-6 text-danger font-monospace">{createdCredentials?.password}</strong>
+                <button
+                  type="button"
+                  className="btn btn-sm btn-outline-secondary py-0"
+                  onClick={() => {
+                    if (navigator.clipboard) {
+                      navigator.clipboard.writeText(createdCredentials?.password);
+                      toast.info('Password copied');
+                    }
+                  }}
+                >
+                  Copy
+                </button>
+              </div>
+            </div>
+          </div>
+          <div className="alert alert-info py-2 px-3 small mb-0">
+            ℹ The team member can use these credentials to log in at <code>/login</code>.
+          </div>
+        </Modal.Body>
+        <Modal.Footer>
+          <Button variant="success" onClick={() => setCreatedCredentials(null)}>
+            Done
+          </Button>
+        </Modal.Footer>
+      </Modal>
     </>
   );
 }

@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import api from '../../../../services/api';
 import { useAuth } from '../../../../context/AuthContext';
 import LocationCascade from '../../../../components/forms/LocationCascade';
+import SkillMultiSelect from '../../../../components/forms/SkillMultiSelect';
 
 export default function CreateCandidatePage() {
   const router = useRouter();
@@ -42,8 +43,6 @@ export default function CreateCandidatePage() {
 
   const [resumeFile, setResumeFile] = useState(null);
   const [selectedSkills, setSelectedSkills] = useState([]);
-  const [currentSkillId, setCurrentSkillId] = useState('');
-  const [currentSkillRating, setCurrentSkillRating] = useState(3);
 
   useEffect(() => {
     if (authLoading || !user) return;
@@ -92,23 +91,6 @@ export default function CreateCandidatePage() {
       state_id: stateId || '',
       city_id: cityId || ''
     }));
-  };
-
-  const handleAddSkill = () => {
-    if (!currentSkillId) return;
-    const exists = selectedSkills.some((s) => String(s.skill_id) === String(currentSkillId));
-    if (!exists) {
-      setSelectedSkills((prev) => [
-        ...prev,
-        { skill_id: parseInt(currentSkillId, 10), rating: parseInt(currentSkillRating, 10) }
-      ]);
-      setCurrentSkillId('');
-      setCurrentSkillRating(3);
-    }
-  };
-
-  const handleRemoveSkill = (skillId) => {
-    setSelectedSkills((prev) => prev.filter((s) => s.skill_id !== skillId));
   };
 
   const handleSubmit = async (e) => {
@@ -382,66 +364,12 @@ export default function CreateCandidatePage() {
             {/* Skills */}
             <div className="col-12 mt-4 border-top pt-3">
               <h2 className="h6 fw-bold mb-2">Tagged Skills & Competencies</h2>
-              <div className="row g-2 align-items-center mb-3">
-                <div className="col-md-6">
-                  <select
-                    className="form-select form-select-sm"
-                    value={currentSkillId}
-                    onChange={(e) => setCurrentSkillId(e.target.value)}
-                  >
-                    <option value="">Choose Skill...</option>
-                    {availableSkills.map((s) => (
-                      <option key={s.id} value={s.id}>{s.name}</option>
-                    ))}
-                  </select>
-                </div>
-                <div className="col-md-3">
-                  <select
-                    className="form-select form-select-sm"
-                    value={currentSkillRating}
-                    onChange={(e) => setCurrentSkillRating(e.target.value)}
-                  >
-                    <option value="1">1 - Beginner</option>
-                    <option value="2">2 - Elementary</option>
-                    <option value="3">3 - Intermediate</option>
-                    <option value="4">4 - Advanced</option>
-                    <option value="5">5 - Expert</option>
-                  </select>
-                </div>
-                <div className="col-auto">
-                  <button
-                    type="button"
-                    className="btn btn-sm btn-outline-primary"
-                    onClick={handleAddSkill}
-                    disabled={!currentSkillId}
-                  >
-                    + Tag Skill
-                  </button>
-                </div>
-              </div>
-
-              {/* Skills pills */}
-              <div className="d-flex flex-wrap gap-2">
-                {selectedSkills.map((s) => {
-                  const sName = availableSkills.find((item) => item.id === s.skill_id)?.name || `Skill #${s.skill_id}`;
-                  return (
-                    <span
-                      key={s.skill_id}
-                      className="badge bg-primary d-flex align-items-center gap-2 p-2"
-                      style={{ fontSize: '0.85rem' }}
-                    >
-                      {sName} ({s.rating}★)
-                      <button
-                        type="button"
-                        className="btn-close btn-close-white"
-                        style={{ fontSize: '0.5rem' }}
-                        onClick={() => handleRemoveSkill(s.skill_id)}
-                        aria-label="Remove skill"
-                      />
-                    </span>
-                  );
-                })}
-              </div>
+              <SkillMultiSelect
+                availableSkills={availableSkills}
+                selectedSkills={selectedSkills}
+                onChange={setSelectedSkills}
+                defaultRating={3}
+              />
             </div>
           </div>
 

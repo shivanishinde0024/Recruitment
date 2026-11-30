@@ -22,6 +22,9 @@ const registerUpload = docUploader.fields([
 // Public company registration endpoint
 router.post('/register', registerUpload, validate(companyRegisterSchema), companiesController.register);
 
+// Admin direct company creation
+router.post('/', authenticate, requireRole('admin'), registerUpload, validate(companyRegisterSchema), companiesController.create);
+
 // Admin & Staff directory listing
 router.get('/', authenticate, requireRole('admin', 'staff'), companiesController.list);
 

@@ -83,7 +83,21 @@ export default function AdminAuditLogsPage() {
         </div>
       </div>
 
-      {error && <div className="alert alert-danger">{error}</div>}
+      {error && (
+        <div className="alert alert-danger d-flex align-items-center justify-content-between p-3 mb-4" role="alert">
+          <div>
+            <strong>Unable to load audit logs.</strong>
+            <div className="small text-muted mt-1">
+              {error.includes('prisma.') || error.includes('invocation')
+                ? 'A database query error occurred while retrieving audit logs. Please try again or contact support.'
+                : error}
+            </div>
+          </div>
+          <button className="btn btn-sm btn-outline-danger" onClick={fetchLogs}>
+            Retry
+          </button>
+        </div>
+      )}
 
       {/* Filter Toolbar */}
       <div className="card shadow-sm border-0 mb-4 p-3 bg-white">
@@ -125,7 +139,11 @@ export default function AdminAuditLogsPage() {
           </div>
           <div className="col-12 col-md-4 text-md-end">
             <span className="text-muted extra-small">
-              Showing {logs.length} entries {meta ? `(Page ${meta.page} of ${meta.totalPages})` : ''}
+              {loading
+                ? 'Loading entries...'
+                : error
+                ? 'Unable to load entries'
+                : `Showing ${logs.length} entries ${meta ? `(Page ${meta.page} of ${meta.totalPages})` : ''}`}
             </span>
           </div>
         </div>
@@ -152,6 +170,12 @@ export default function AdminAuditLogsPage() {
                   <td colSpan="7" className="text-center py-5">
                     <div className="spinner-border text-primary spinner-border-sm" role="status" />
                     <div className="text-muted extra-small mt-2">Loading audit entries...</div>
+                  </td>
+                </tr>
+              ) : error ? (
+                <tr>
+                  <td colSpan="7" className="text-center py-5 text-danger small">
+                    Failed to load audit records. Please click <strong>↻ Refresh</strong> or <strong>Retry</strong> above.
                   </td>
                 </tr>
               ) : logs.length === 0 ? (

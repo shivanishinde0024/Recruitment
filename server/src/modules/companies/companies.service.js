@@ -97,7 +97,7 @@ async function registerCompany(data, files = {}, req = null) {
   const autoApproveSetting = await prisma.settings.findUnique({
     where: { key: 'auto_approve_company' }
   });
-  const initialStatus = autoApproveSetting?.value === 'true' ? 'approved' : 'pending';
+  const initialStatus = data.status || (autoApproveSetting?.value === 'true' ? 'approved' : 'pending');
 
   const passwordHash = await bcrypt.hash(data.password, BCRYPT_ROUNDS);
 
@@ -138,7 +138,9 @@ async function registerCompany(data, files = {}, req = null) {
         contact_email: data.contact_email.toLowerCase().trim(),
         contact_mobile: data.contact_mobile.trim(),
         logo_path: files?.logo?.[0]?.path || null,
-        status: initialStatus
+        status: initialStatus,
+        verified_by: initialStatus === 'approved' && req?.user?.role === 'admin' ? req.user.id : null,
+        verified_at: initialStatus === 'approved' && req?.user?.role === 'admin' ? new Date() : null
       }
     });
 
@@ -243,7 +245,17 @@ async function listCompanies(query = {}, currentUser) {
       take,
       include: {
         industry: true,
-        company_type: true
+        company_type: true,
+        user: {
+          select: {
+            id: true,
+            name: true,
+            email: true,
+            mobile: true,
+            role: true,
+            status: true
+          }
+        }
       },
       orderBy: { created_at: 'desc' }
     }),
@@ -269,6 +281,17 @@ async function getCompanyById(id, currentUser) {
     include: {
       industry: true,
       company_type: true,
+      user: {
+        select: {
+          id: true,
+          name: true,
+          email: true,
+          mobile: true,
+          role: true,
+          status: true,
+          created_at: true
+        }
+      },
       documents: { where: { deleted_at: null } },
       verification_logs: {
         include: { user: { select: { id: true, name: true, role: true } } },

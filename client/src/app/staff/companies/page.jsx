@@ -1,8 +1,14 @@
 'use client';
 
-import AdminCompaniesPage from '../../admin/companies/page';
+import { useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 
 export default function StaffCompaniesPage() {
-  return <AdminCompaniesPage />;
-}
+  const router = useRouter();
 
+  useEffect(() => {
+    router.replace('/staff/jobs');
+  }, [router]);
+
+  return null;
+}

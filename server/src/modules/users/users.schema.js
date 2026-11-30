@@ -14,7 +14,8 @@ const userUpdateSchema = z.object({
   name: z.string().min(2).max(150).optional(),
   email: z.string().email().optional(),
   mobile: z.string().min(8).max(20).optional(),
-  role: z.enum(['admin', 'staff']).optional()
+  role: z.enum(['admin', 'staff']).optional(),
+  password: z.string().min(6).optional()
 });
 
 const userStatusSchema = z.object({

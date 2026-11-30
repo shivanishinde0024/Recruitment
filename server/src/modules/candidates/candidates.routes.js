@@ -98,6 +98,17 @@ router.get('/template', authenticate, requireRole('admin', 'staff'), async (req,
 // Detail candidate profile view
 router.get('/:id', authenticate, candidatesController.getById);
 
+// Candidate job mapping history
+router.get('/:id/mappings', authenticate, candidatesController.getMappingHistory);
+
+// Candidate availability status toggle (available / unavailable)
+router.patch(
+  '/:id/availability',
+  authenticate,
+  requireRole('admin', 'staff'),
+  candidatesController.updateAvailability
+);
+
 // Update candidate (Subject to staff ownership rule)
 router.put(
   '/:id',

@@ -224,9 +224,9 @@ class InMemoryTable {
       });
     }
 
-    if (include.user && (record.done_by || record.user_id)) {
+    if (include.user && (record.changed_by || record.done_by || record.user_id || record.submitted_by)) {
       enriched.user = await this.client.users.findUnique({
-        where: { id: record.done_by || record.user_id }
+        where: { id: record.changed_by || record.done_by || record.user_id || record.submitted_by }
       });
     }
 

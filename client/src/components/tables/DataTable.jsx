@@ -7,9 +7,11 @@ export default function DataTable({
   data = [],
   loading = false,
   pagination = null,
+  meta = null,
   onPageChange = null,
   emptyMessage = 'No records found matching your criteria.'
 }) {
+  const pageInfo = pagination || meta;
   if (loading) {
     return (
       <div className="rp-card p-0 overflow-hidden">
@@ -76,29 +78,47 @@ export default function DataTable({
         </table>
       </div>
 
-      {pagination && pagination.totalPages > 1 && (
+      {pageInfo && (pageInfo.totalPages > 1 || pageInfo.total > 0) && (
         <div className="d-flex flex-column flex-sm-row justify-content-between align-items-center gap-2 p-3 border-top">
           <div className="small text-muted text-center text-sm-start">
-            Showing Page <strong>{pagination.page}</strong> of <strong>{pagination.totalPages}</strong> ({pagination.total} total)
+            Showing Page <strong>{pageInfo.page}</strong> of <strong>{pageInfo.totalPages || 1}</strong> ({pageInfo.total} total)
           </div>
-          <div className="btn-group btn-group-sm">
-            <button
-              type="button"
-              className="btn btn-outline-secondary"
-              disabled={pagination.page <= 1}
-              onClick={() => onPageChange && onPageChange(pagination.page - 1)}
-            >
-              Previous
-            </button>
-            <button
-              type="button"
-              className="btn btn-outline-secondary"
-              disabled={pagination.page >= pagination.totalPages}
-              onClick={() => onPageChange && onPageChange(pagination.page + 1)}
-            >
-              Next
-            </button>
-          </div>
+          {pageInfo.totalPages > 1 && (
+            <div className="btn-group btn-group-sm">
+              <button
+                type="button"
+                className="btn btn-outline-secondary"
+                disabled={pageInfo.page <= 1}
+                onClick={() => onPageChange && onPageChange(pageInfo.page - 1)}
+              >
+                Previous
+              </button>
+              {Array.from({ length: pageInfo.totalPages }, (_, i) => i + 1)
+                .filter((p) => p === 1 || p === pageInfo.totalPages || Math.abs(p - pageInfo.page) <= 2)
+                .map((p, idx, arr) => (
+                  <React.Fragment key={p}>
+                    {idx > 0 && p - arr[idx - 1] > 1 && (
+                      <span className="btn btn-outline-secondary disabled px-2">...</span>
+                    )}
+                    <button
+                      type="button"
+                      className={`btn ${p === pageInfo.page ? 'btn-primary' : 'btn-outline-secondary'}`}
+                      onClick={() => onPageChange && onPageChange(p)}
+                    >
+                      {p}
+                    </button>
+                  </React.Fragment>
+                ))}
+              <button
+                type="button"
+                className="btn btn-outline-secondary"
+                disabled={pageInfo.page >= pageInfo.totalPages}
+                onClick={() => onPageChange && onPageChange(pageInfo.page + 1)}
+              >
+                Next
+              </button>
+            </div>
+          )}
         </div>
       )}
     </div>

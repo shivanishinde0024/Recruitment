@@ -73,12 +73,28 @@ async function generateTokenPair(user, meta = {}, familyId = null) {
  */
 async function login({ email, password }, meta = {}, req = null) {
   const normalizedEmail = email.toLowerCase().trim();
-  const user = await prisma.users.findFirst({
+  let user = await prisma.users.findFirst({
     where: {
       email: normalizedEmail,
       deleted_at: null
     }
   });
+
+  let company = null;
+  // If not found directly by user.email, check if email belongs to a company's contact_email
+  if (!user) {
+    company = await prisma.companies.findFirst({
+      where: {
+        contact_email: normalizedEmail,
+        deleted_at: null
+      }
+    });
+    if (company && company.user_id) {
+      user = await prisma.users.findFirst({
+        where: { id: company.user_id, deleted_at: null }
+      });
+    }
+  }
 
   if (!user) {
     // Prevent user enumeration by taking similar time and returning generic error
@@ -86,10 +102,35 @@ async function login({ email, password }, meta = {}, req = null) {
     throw new ApiError(401, 'Invalid email or password');
   }
 
-  // Check lockout status
+  // Check lockout status first
   if (user.locked_until && new Date(user.locked_until) > new Date()) {
     const remainingMinutes = Math.max(1, dayjs(user.locked_until).diff(dayjs(), 'minute'));
-    throw new ApiError(423, `Account locked due to consecutive failed logins. Please try again after ${remainingMinutes} minute(s).`);
+    throw new ApiError(423, `Account locked due to consecutive failed login attempts. Please try again in ${remainingMinutes} minute(s).`);
+  }
+
+  // Validate company approval status if role is company (Approach 1: Strict Verification Gate)
+  if (user.role === 'company') {
+    if (!company) {
+      company = await prisma.companies.findFirst({
+        where: { user_id: user.id, deleted_at: null }
+      });
+    }
+
+    if (company && company.status !== 'approved') {
+      if (company.status === 'pending') {
+        throw new ApiError(403, 'Company status is not approved by admin (Pending approval)');
+      }
+      if (company.status === 'need_info') {
+        throw new ApiError(403, 'Company status is not approved by admin (Additional information required)');
+      }
+      if (company.status === 'rejected') {
+        throw new ApiError(403, 'Company status is not approved by admin (Registration rejected)');
+      }
+      if (company.status === 'suspended') {
+        throw new ApiError(403, 'Company status is not approved by admin (Account suspended)');
+      }
+      throw new ApiError(403, `Company status is not approved by admin (${company.status})`);
+    }
   }
 
   // Check active status
@@ -120,38 +161,6 @@ async function login({ email, password }, meta = {}, req = null) {
     }
 
     throw new ApiError(401, 'Invalid email or password');
-  }
-
-  // Validate company approval status if role is company (Approach 1: Strict Verification Gate)
-  let company = null;
-  if (user.role === 'company') {
-    company = await prisma.companies.findFirst({
-      where: { user_id: user.id, deleted_at: null }
-    });
-
-    if (!company) {
-      throw new ApiError(403, 'No company profile found associated with this account. Please contact administrator.');
-    }
-
-    if (company.status === 'pending') {
-      throw new ApiError(403, 'Your company registration is pending approval by administrator. You will be able to log in once your account has been verified.');
-    }
-
-    if (company.status === 'need_info') {
-      throw new ApiError(403, 'Additional verification information is required for your company account. Please check your email or contact administrator.');
-    }
-
-    if (company.status === 'rejected') {
-      throw new ApiError(403, 'Your company registration has been rejected. Please contact administrator.');
-    }
-
-    if (company.status === 'suspended') {
-      throw new ApiError(403, 'Your company account is currently suspended. Please contact administrator.');
-    }
-
-    if (company.status !== 'approved') {
-      throw new ApiError(403, `Company access is restricted (Status: ${company.status}). Please contact administrator.`);
-    }
   }
 
   // Reset failed attempts on success

@@ -32,6 +32,9 @@ function formatJobRecord(job, counts = {}) {
     assigned_staff_id: job.assigned_staff_id || job.assigned_to || (staffObj ? staffObj.id : null),
     job_skills: skills,
     skills,
+    positions_required: job.positions_required != null ? Number(job.positions_required) : 1,
+    no_of_positions: job.positions_required != null ? Number(job.positions_required) : 1,
+    vacancies: job.positions_required != null ? Number(job.positions_required) : 1,
     experience_min: job.exp_min != null ? Number(job.exp_min) : (job.experience_min ?? 0),
     experience_max: job.exp_max != null ? Number(job.exp_max) : (job.experience_max ?? 0),
     exp_min: job.exp_min != null ? Number(job.exp_min) : (job.experience_min ?? 0),
@@ -72,7 +75,7 @@ async function createJob(data, currentUser, req = null) {
   const jobCode = await generateJobCode();
 
   const { skills = [], ...jobPayload } = data;
-  const isRealPrisma = Boolean(prisma.$queryRaw);
+  const isRealPrisma = prisma.constructor.name === 'PrismaClient' || !prisma.tableNames;
 
   const job = await prisma.$transaction(async (tx) => {
     const jobData = {
@@ -80,26 +83,38 @@ async function createJob(data, currentUser, req = null) {
       job_code: jobCode,
       custom_title: jobPayload.title ? jobPayload.title.trim() : null,
       created_by: currentUser.id ? BigInt(currentUser.id) : 1n,
-      employment_type_id: jobPayload.employment_type_id ? BigInt(jobPayload.employment_type_id) : null,
-      qualification_id: jobPayload.qualification_id ? BigInt(jobPayload.qualification_id) : null,
-      exp_min: jobPayload.experience_min ?? 0,
-      exp_max: jobPayload.experience_max ?? 0,
-      salary_min: jobPayload.salary_min != null ? jobPayload.salary_min : null,
-      salary_max: jobPayload.salary_max != null ? jobPayload.salary_max : null,
-      salary_negotiable: Boolean(jobPayload.salary_negotiable),
+      employment_type_id: jobPayload.employment_type_id ? parseInt(jobPayload.employment_type_id, 10) : null,
+      qualification_id: jobPayload.qualification_id ? parseInt(jobPayload.qualification_id, 10) : null,
+      category_id: (jobPayload.category_id || jobPayload.job_category_id) ? parseInt(jobPayload.category_id || jobPayload.job_category_id, 10) : null,
+      city_id: jobPayload.city_id ? parseInt(jobPayload.city_id, 10) : null,
+      exp_min: jobPayload.experience_min != null ? Number(jobPayload.experience_min) : 0,
+      exp_max: jobPayload.experience_max != null ? Number(jobPayload.experience_max) : 0,
+      salary_min: jobPayload.salary_min != null ? Number(jobPayload.salary_min) : null,
+      salary_max: jobPayload.salary_max != null ? Number(jobPayload.salary_max) : null,
       positions_required: parseInt(jobPayload.positions_required, 10) || 1,
       last_date: jobPayload.last_date ? new Date(jobPayload.last_date) : null,
-      country_id: jobPayload.country_id ? BigInt(jobPayload.country_id) : null,
-      state_id: jobPayload.state_id ? BigInt(jobPayload.state_id) : null,
-      city_id: jobPayload.city_id ? BigInt(jobPayload.city_id) : null,
       description: jobPayload.description || null,
       responsibilities: jobPayload.responsibilities || null,
-      benefits: jobPayload.benefits || null,
       status: 'open'
     };
 
-    if (jobPayload.category_id || jobPayload.job_category_id) {
-      jobData.category_id = parseInt(jobPayload.category_id || jobPayload.job_category_id, 10);
+    if (jobPayload.title_id) {
+      jobData.title_id = parseInt(jobPayload.title_id, 10);
+    }
+    if (jobPayload.department) {
+      jobData.department = String(jobPayload.department).trim();
+    }
+    if (jobPayload.work_mode) {
+      jobData.work_mode = jobPayload.work_mode;
+    }
+    if (jobPayload.notice_period_pref) {
+      jobData.notice_period_pref = String(jobPayload.notice_period_pref);
+    }
+    if (jobPayload.gender_pref) {
+      jobData.gender_pref = jobPayload.gender_pref;
+    }
+    if (jobPayload.priority) {
+      jobData.priority = jobPayload.priority;
     }
 
     if (!isRealPrisma) {
@@ -107,6 +122,10 @@ async function createJob(data, currentUser, req = null) {
       jobData.job_category_id = jobPayload.job_category_id ? BigInt(jobPayload.job_category_id) : null;
       jobData.experience_min = jobPayload.experience_min ?? 0;
       jobData.experience_max = jobPayload.experience_max ?? 0;
+      jobData.salary_negotiable = Boolean(jobPayload.salary_negotiable);
+      jobData.country_id = jobPayload.country_id ? BigInt(jobPayload.country_id) : null;
+      jobData.state_id = jobPayload.state_id ? BigInt(jobPayload.state_id) : null;
+      jobData.benefits = jobPayload.benefits || null;
     }
 
     const created = await tx.jobs.create({
@@ -115,12 +134,15 @@ async function createJob(data, currentUser, req = null) {
 
     if (skills && skills.length > 0) {
       for (const s of skills) {
+        const skillRecord = {
+          job_id: created.id,
+          skill_id: parseInt(s.skill_id, 10)
+        };
+        if (!isRealPrisma) {
+          skillRecord.is_mandatory = Boolean(s.is_mandatory);
+        }
         await tx.job_skills.create({
-          data: {
-            job_id: created.id,
-            skill_id: BigInt(s.skill_id),
-            is_mandatory: Boolean(s.is_mandatory)
-          }
+          data: skillRecord
         });
       }
     }
@@ -173,7 +195,14 @@ async function listJobs(query = {}, currentUser) {
   }
 
   if (query.status) {
-    where.status = query.status;
+    if (typeof query.status === 'string' && query.status.includes(',')) {
+      const statuses = query.status.split(',').map((s) => s.trim()).filter(Boolean);
+      where.status = { in: statuses };
+    } else if (Array.isArray(query.status)) {
+      where.status = { in: query.status };
+    } else {
+      where.status = query.status;
+    }
   }
 
   if (query.assignedTo) {
@@ -294,7 +323,7 @@ async function updateJob(id, data, currentUser, req = null) {
   }
 
   const { skills, ...payload } = data;
-  const isRealPrisma = Boolean(prisma.$queryRaw);
+  const isRealPrisma = prisma.constructor.name === 'PrismaClient' || !prisma.tableNames;
 
   const updatePayload = {
     ...payload,
@@ -307,16 +336,46 @@ async function updateJob(id, data, currentUser, req = null) {
   }
   if (payload.job_category_id !== undefined || payload.category_id !== undefined) {
     const catId = payload.category_id || payload.job_category_id;
-    updatePayload.category_id = catId ? BigInt(catId) : null;
+    updatePayload.category_id = catId ? parseInt(catId, 10) : null;
     if (isRealPrisma) delete updatePayload.job_category_id;
   }
+  if (payload.employment_type_id !== undefined) {
+    updatePayload.employment_type_id = payload.employment_type_id ? parseInt(payload.employment_type_id, 10) : null;
+  }
+  if (payload.qualification_id !== undefined) {
+    updatePayload.qualification_id = payload.qualification_id ? parseInt(payload.qualification_id, 10) : null;
+  }
+  if (payload.city_id !== undefined) {
+    updatePayload.city_id = payload.city_id ? parseInt(payload.city_id, 10) : null;
+  }
+  if (payload.title_id !== undefined) {
+    updatePayload.title_id = payload.title_id ? parseInt(payload.title_id, 10) : null;
+  }
+  if (payload.positions_required !== undefined) {
+    updatePayload.positions_required = parseInt(payload.positions_required, 10);
+  }
   if (payload.experience_min !== undefined) {
-    updatePayload.exp_min = payload.experience_min;
+    updatePayload.exp_min = Number(payload.experience_min);
     if (isRealPrisma) delete updatePayload.experience_min;
   }
   if (payload.experience_max !== undefined) {
-    updatePayload.exp_max = payload.experience_max;
+    updatePayload.exp_max = Number(payload.experience_max);
     if (isRealPrisma) delete updatePayload.experience_max;
+  }
+  if (payload.salary_min !== undefined) {
+    updatePayload.salary_min = payload.salary_min != null ? Number(payload.salary_min) : null;
+  }
+  if (payload.salary_max !== undefined) {
+    updatePayload.salary_max = payload.salary_max != null ? Number(payload.salary_max) : null;
+  }
+  if (payload.last_date !== undefined) {
+    updatePayload.last_date = payload.last_date ? new Date(payload.last_date) : null;
+  }
+  if (isRealPrisma) {
+    delete updatePayload.country_id;
+    delete updatePayload.state_id;
+    delete updatePayload.salary_negotiable;
+    delete updatePayload.benefits;
   }
 
   const updated = await prisma.$transaction(async (tx) => {
@@ -328,12 +387,15 @@ async function updateJob(id, data, currentUser, req = null) {
     if (skills) {
       await tx.job_skills.deleteMany({ where: { job_id: jobId } });
       for (const s of skills) {
+        const skillRecord = {
+          job_id: jobId,
+          skill_id: parseInt(s.skill_id, 10)
+        };
+        if (!isRealPrisma) {
+          skillRecord.is_mandatory = Boolean(s.is_mandatory);
+        }
         await tx.job_skills.create({
-          data: {
-            job_id: jobId,
-            skill_id: BigInt(s.skill_id),
-            is_mandatory: Boolean(s.is_mandatory)
-          }
+          data: skillRecord
         });
       }
     }
