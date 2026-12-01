@@ -12,6 +12,11 @@ const list = asyncHandler(async (req, res) => {
   return ok(res, result.items, 'Jobs retrieved successfully', result.meta);
 });
 
+const listPublic = asyncHandler(async (req, res) => {
+  const result = await jobsService.listPublicJobs(req.query);
+  return ok(res, result.items, 'Current openings retrieved successfully', result.meta);
+});
+
 const getById = asyncHandler(async (req, res) => {
   const job = await jobsService.getJobById(req.params.id, req.user);
   return ok(res, job, 'Job details retrieved successfully');
@@ -40,6 +45,7 @@ const remove = asyncHandler(async (req, res) => {
 module.exports = {
   create,
   list,
+  listPublic,
   getById,
   update,
   updateStatus,

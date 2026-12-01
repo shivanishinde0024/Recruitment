@@ -27,6 +27,19 @@ const updateLeadStatusSchema = z.object({
 
 const createApplicationSchema = z.preprocess((data) => {
   if (typeof data !== 'object' || data === null) return data;
+  let parsedSkills = data.skills;
+  if (typeof parsedSkills === 'string') {
+    const trimmed = parsedSkills.trim();
+    if (trimmed.startsWith('[')) {
+      try {
+        parsedSkills = JSON.parse(trimmed);
+      } catch {
+        parsedSkills = trimmed.split(',').map((s) => s.trim()).filter(Boolean);
+      }
+    } else {
+      parsedSkills = trimmed.split(',').map((s) => s.trim()).filter(Boolean);
+    }
+  }
   return {
     fullName: data.fullName || data.name,
     email: data.email,
@@ -34,7 +47,9 @@ const createApplicationSchema = z.preprocess((data) => {
     serviceCategory: data.serviceCategory || data.category || 'Corporate Internship & placement support',
     targetRole: data.targetRole || data.role || 'Placement Candidate',
     experienceLevel: data.experienceLevel || null,
+    skills: Array.isArray(parsedSkills) ? parsedSkills : [],
     resumeUrl: data.resumeUrl || data.resume || null,
+    portfolioUrl: data.portfolioUrl || null,
     statement: data.statement || data.details || null
   };
 }, z.object({
@@ -44,7 +59,9 @@ const createApplicationSchema = z.preprocess((data) => {
   serviceCategory: z.string().default('Corporate Internship & placement support'),
   targetRole: z.string().min(2, 'Target specialization or role is required').max(150),
   experienceLevel: z.string().max(50).optional().nullable(),
+  skills: z.array(z.string().max(60)).max(30).optional().default([]),
   resumeUrl: z.string().max(500).optional().nullable(),
+  portfolioUrl: z.string().max(500).optional().nullable(),
   statement: z.string().max(3000).optional().nullable()
 }));
 

@@ -273,9 +273,36 @@ class SqaService {
   /**
    * Submit candidate application
    */
-  async createApplication(data) {
+  async createApplication(data, file = null) {
     const randomSuffix = Math.floor(1000 + Math.random() * 9000);
     const appCode = `APP-${randomSuffix}`;
+
+    const skillsList = Array.isArray(data.skills)
+      ? data.skills.map((s) => String(s).trim()).filter(Boolean)
+      : [];
+
+    let uploadedResumePath = null;
+    if (file && file.path) {
+      uploadedResumePath = file.path.replace(/\\/g, '/');
+    }
+
+    const finalResumeUrl = uploadedResumePath || (data.resumeUrl ? data.resumeUrl.trim() : null);
+    const portfolioLink = data.portfolioUrl ? data.portfolioUrl.trim() : null;
+
+    const statementParts = [];
+    if (data.statement && data.statement.trim()) {
+      statementParts.push(data.statement.trim());
+    }
+    if (skillsList.length > 0) {
+      statementParts.push(`Skills: ${skillsList.join(', ')}`);
+    }
+    if (portfolioLink) {
+      statementParts.push(`Portfolio/Profile URL: ${portfolioLink}`);
+    }
+    if (file && file.originalname) {
+      statementParts.push(`Uploaded Resume: ${file.originalname}`);
+    }
+    const combinedStatement = statementParts.join(' | ') || null;
 
     const app = await prisma.sqa_applications.create({
       data: {
@@ -286,8 +313,8 @@ class SqaService {
         service_category: data.serviceCategory || 'Corporate Internship & placement support',
         target_role: data.targetRole.trim(),
         experience_level: data.experienceLevel || null,
-        resume_url: data.resumeUrl ? data.resumeUrl.trim() : null,
-        statement: data.statement ? data.statement.trim() : null,
+        resume_url: finalResumeUrl,
+        statement: combinedStatement,
         status: 'NEW'
       }
     });
@@ -301,7 +328,7 @@ class SqaService {
         phone: data.phone.trim(),
         service_category: data.serviceCategory || 'Corporate Internship & placement support',
         sub_stream: data.targetRole.trim(),
-        goals: data.statement || `Experience: ${data.experienceLevel || 'Fresher'}`,
+        goals: combinedStatement || `Experience: ${data.experienceLevel || 'Fresher'}`,
         status: 'NEW'
       }
     });
@@ -314,6 +341,8 @@ class SqaService {
       phone: app.phone,
       serviceCategory: app.service_category,
       targetRole: app.target_role,
+      skills: skillsList,
+      resumeUrl: finalResumeUrl,
       status: app.status
     };
   }

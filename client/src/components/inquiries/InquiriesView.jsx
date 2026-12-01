@@ -362,7 +362,7 @@ export default function InquiriesView({ role = 'admin' }) {
                             👁️ View
                           </button>
 
-                          {role !== 'company' && (
+                          {role !== 'company' && lead.status !== 'ENROLLED' && (
                             <>
                               <button
                                 type="button"
@@ -376,7 +376,7 @@ export default function InquiriesView({ role = 'admin' }) {
                               <button
                                 type="button"
                                 className="btn btn-outline-success"
-                                disabled={updatingId === lead.id || lead.status === 'ENROLLED'}
+                                disabled={updatingId === lead.id}
                                 onClick={() => handleUpdateStatus(lead.id, 'ENROLLED')}
                                 title="Mark as Enrolled"
                               >
@@ -385,7 +385,7 @@ export default function InquiriesView({ role = 'admin' }) {
                             </>
                           )}
 
-                          {role === 'admin' && (
+                          {role === 'admin' && lead.status !== 'ENROLLED' && (
                             <button
                               type="button"
                               className="btn btn-outline-danger"
@@ -469,30 +469,36 @@ export default function InquiriesView({ role = 'admin' }) {
 
                 {role !== 'company' && (
                   <div className="d-flex justify-content-between align-items-center pt-2 border-top">
-                    <span className="extra-small text-muted">Update Candidate Status:</span>
-                    <div className="btn-group btn-group-sm">
-                      <button
-                        type="button"
-                        className={`btn btn-sm ${selectedLead.status === 'NEW' ? 'btn-primary' : 'btn-outline-primary'}`}
-                        onClick={() => handleUpdateStatus(selectedLead.id, 'NEW')}
-                      >
-                        New
-                      </button>
-                      <button
-                        type="button"
-                        className={`btn btn-sm ${selectedLead.status === 'CONTACTED' ? 'btn-warning' : 'btn-outline-warning'}`}
-                        onClick={() => handleUpdateStatus(selectedLead.id, 'CONTACTED')}
-                      >
-                        Contacted
-                      </button>
-                      <button
-                        type="button"
-                        className={`btn btn-sm ${selectedLead.status === 'ENROLLED' ? 'btn-success' : 'btn-outline-success'}`}
-                        onClick={() => handleUpdateStatus(selectedLead.id, 'ENROLLED')}
-                      >
-                        Enrolled
-                      </button>
-                    </div>
+                    <span className="extra-small text-muted">
+                      {selectedLead.status === 'ENROLLED' ? 'Candidate Status:' : 'Update Candidate Status:'}
+                    </span>
+                    {selectedLead.status === 'ENROLLED' ? (
+                      <span className="badge bg-success text-white">✓ Enrolled</span>
+                    ) : (
+                      <div className="btn-group btn-group-sm">
+                        <button
+                          type="button"
+                          className={`btn btn-sm ${selectedLead.status === 'NEW' ? 'btn-primary' : 'btn-outline-primary'}`}
+                          onClick={() => handleUpdateStatus(selectedLead.id, 'NEW')}
+                        >
+                          New
+                        </button>
+                        <button
+                          type="button"
+                          className={`btn btn-sm ${selectedLead.status === 'CONTACTED' ? 'btn-warning' : 'btn-outline-warning'}`}
+                          onClick={() => handleUpdateStatus(selectedLead.id, 'CONTACTED')}
+                        >
+                          Contacted
+                        </button>
+                        <button
+                          type="button"
+                          className="btn btn-sm btn-outline-success"
+                          onClick={() => handleUpdateStatus(selectedLead.id, 'ENROLLED')}
+                        >
+                          Enrolled
+                        </button>
+                      </div>
+                    )}
                   </div>
                 )}
               </div>

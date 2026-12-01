@@ -12,6 +12,9 @@ const mappingsController = require('../mappings/mappings.controller');
 
 const router = express.Router();
 
+// Public Current Openings (sanitized - excludes all company details)
+router.get('/public', jobsController.listPublic);
+
 // Retrieve suggested candidates ranked by match score
 router.get('/:jobId/suggested-candidates', authenticate, requireRole('admin', 'staff'), mappingsController.getSuggested);
 

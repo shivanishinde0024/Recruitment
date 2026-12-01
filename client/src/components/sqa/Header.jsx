@@ -56,15 +56,18 @@ export default function Header({
           </div>
         </a>
 
-        {/* Desktop Navigation for About Us, 5 Pillars & Contact Us */}
-        <nav className="hidden xl:flex items-center gap-0.5 bg-slate-100 p-1 rounded-full border border-slate-200 text-[10.5px] font-semibold text-slate-600 shrink min-w-0">
+        {/* Desktop Navigation for About Us, 5 Pillars, Current Opening & Contact Us */}
+        <nav
+          aria-label="Primary Navigation"
+          className="hidden xl:flex items-center gap-0.5 bg-slate-100/90 p-1 rounded-full border border-slate-200 text-[10.5px] font-semibold text-slate-700 shrink-0"
+        >
           <a
             href="#about-us"
             onClick={(e) => {
               e.preventDefault();
               handleNavClick('about-us');
             }}
-            className="px-2 py-1 rounded-full whitespace-nowrap hover:bg-white hover:text-brand-teal transition font-bold text-slate-800"
+            className="px-2 py-1 rounded-full whitespace-nowrap no-underline text-slate-700 hover:bg-white hover:text-brand-teal hover:shadow-xs transition"
           >
             About
           </a>
@@ -74,7 +77,7 @@ export default function Header({
               e.preventDefault();
               handleNavClick('pillar-roadmap');
             }}
-            className="px-2 py-1 rounded-full whitespace-nowrap hover:bg-white hover:text-slate-900 transition"
+            className="px-2 py-1 rounded-full whitespace-nowrap no-underline text-slate-700 hover:bg-white hover:text-brand-teal hover:shadow-xs transition"
           >
             Roadmap
           </a>
@@ -84,7 +87,7 @@ export default function Header({
               e.preventDefault();
               handleNavClick('pillar-certifications');
             }}
-            className="px-2 py-1 rounded-full whitespace-nowrap hover:bg-white hover:text-slate-900 transition"
+            className="px-2 py-1 rounded-full whitespace-nowrap no-underline text-slate-700 hover:bg-white hover:text-brand-teal hover:shadow-xs transition"
           >
             <span className="hidden 2xl:inline">Skill </span>Certs
           </a>
@@ -94,7 +97,7 @@ export default function Header({
               e.preventDefault();
               handleNavClick('pillar-softskills');
             }}
-            className="px-2 py-1 rounded-full whitespace-nowrap hover:bg-white hover:text-slate-900 transition"
+            className="px-2 py-1 rounded-full whitespace-nowrap no-underline text-slate-700 hover:bg-white hover:text-brand-teal hover:shadow-xs transition"
           >
             Soft Skills
           </a>
@@ -104,9 +107,19 @@ export default function Header({
               e.preventDefault();
               handleNavClick('pillar-placements');
             }}
-            className="px-2 py-1 rounded-full whitespace-nowrap hover:bg-white hover:text-slate-900 transition"
+            className="px-2 py-1 rounded-full whitespace-nowrap no-underline text-slate-700 hover:bg-white hover:text-brand-teal hover:shadow-xs transition"
           >
-            <span className="hidden 2xl:inline">Internships &amp; </span>Placements
+            Placements
+          </a>
+          <a
+            href="#current-opening"
+            onClick={(e) => {
+              e.preventDefault();
+              handleNavClick('current-opening');
+            }}
+            className="px-2 py-1 rounded-full whitespace-nowrap no-underline text-slate-700 hover:bg-white hover:text-brand-teal hover:shadow-xs transition"
+          >
+            Current Opening
           </a>
           <a
             href="#pillar-startup"
@@ -114,9 +127,9 @@ export default function Header({
               e.preventDefault();
               handleNavClick('pillar-startup');
             }}
-            className="px-2 py-1 rounded-full whitespace-nowrap hover:bg-white hover:text-slate-900 transition"
+            className="px-2 py-1 rounded-full whitespace-nowrap no-underline text-slate-700 hover:bg-white hover:text-brand-teal hover:shadow-xs transition"
           >
-            Start-up<span className="hidden 2xl:inline"> &amp; Research</span>
+            Start-up
           </a>
           <a
             href="#interactive-launchpad"
@@ -124,7 +137,7 @@ export default function Header({
               e.preventDefault();
               handleNavClick('interactive-launchpad');
             }}
-            className="px-2 py-1 rounded-full whitespace-nowrap hover:bg-white hover:text-emerald-700 transition text-emerald-700 font-bold"
+            className="px-2 py-1 rounded-full whitespace-nowrap no-underline text-slate-700 hover:bg-white hover:text-brand-teal hover:shadow-xs transition"
           >
             Tools
           </a>
@@ -134,7 +147,7 @@ export default function Header({
               e.preventDefault();
               handleNavClick('contact-us');
             }}
-            className="px-2 py-1 rounded-full whitespace-nowrap hover:bg-white hover:text-brand-teal transition font-bold text-slate-800"
+            className="px-2 py-1 rounded-full whitespace-nowrap no-underline text-slate-700 hover:bg-white hover:text-brand-teal hover:shadow-xs transition"
           >
             Contact
           </a>
@@ -206,89 +219,101 @@ export default function Header({
         </div>
       </div>
 
-      {/* Mobile Nav Dropdown */}
+      {/* Mobile / Tablet Nav Dropdown */}
       {mobileMenuOpen && (
-        <div className="xl:hidden bg-white border-b border-slate-200 px-4 py-3 space-y-2 shadow-lg">
-          <a
-            href="#about-us"
-            onClick={(e) => {
-              e.preventDefault();
-              handleNavClick('about-us');
-            }}
-            className="block py-1.5 text-xs font-semibold text-slate-700 hover:text-brand-teal"
-          >
-            About Us
-          </a>
-          <a
-            href="#pillar-roadmap"
-            onClick={(e) => {
-              e.preventDefault();
-              handleNavClick('pillar-roadmap');
-            }}
-            className="block py-1.5 text-xs font-semibold text-slate-700 hover:text-brand-teal"
-          >
-            1. Career Roadmap
-          </a>
-          <a
-            href="#pillar-certifications"
-            onClick={(e) => {
-              e.preventDefault();
-              handleNavClick('pillar-certifications');
-            }}
-            className="block py-1.5 text-xs font-semibold text-slate-700 hover:text-brand-teal"
-          >
-            2. Skill Certifications
-          </a>
-          <a
-            href="#pillar-softskills"
-            onClick={(e) => {
-              e.preventDefault();
-              handleNavClick('pillar-softskills');
-            }}
-            className="block py-1.5 text-xs font-semibold text-slate-700 hover:text-brand-teal"
-          >
-            3. Soft Skills
-          </a>
-          <a
-            href="#pillar-placements"
-            onClick={(e) => {
-              e.preventDefault();
-              handleNavClick('pillar-placements');
-            }}
-            className="block py-1.5 text-xs font-semibold text-slate-700 hover:text-brand-teal"
-          >
-            4. Internships &amp; Placements
-          </a>
-          <a
-            href="#pillar-startup"
-            onClick={(e) => {
-              e.preventDefault();
-              handleNavClick('pillar-startup');
-            }}
-            className="block py-1.5 text-xs font-semibold text-slate-700 hover:text-brand-teal"
-          >
-            5. Start-up &amp; Market Research
-          </a>
-          <a
-            href="#interactive-launchpad"
-            onClick={(e) => {
-              e.preventDefault();
-              handleNavClick('interactive-launchpad');
-            }}
-            className="block py-1.5 text-xs font-bold text-emerald-700"
-          >
-            Interactive Tools &amp; Labs
-          </a>
-          <a
-            href="#contact-us"
-            onClick={(e) => {
-              e.preventDefault();
-              handleNavClick('contact-us');
-            }}
-            className="block py-1.5 text-xs font-semibold text-slate-700 hover:text-brand-teal"
-          >
-            Contact Us
-          </a>
+        <div className="xl:hidden bg-white border-b border-slate-200 px-4 py-3 space-y-1 shadow-lg max-h-[calc(100vh-4rem)] overflow-y-auto">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-1">
+            <a
+              href="#about-us"
+              onClick={(e) => {
+                e.preventDefault();
+                handleNavClick('about-us');
+              }}
+              className="block px-2.5 py-2 rounded-lg text-xs font-semibold text-slate-700 no-underline hover:bg-slate-50 hover:text-brand-teal"
+            >
+              About Us
+            </a>
+            <a
+              href="#pillar-roadmap"
+              onClick={(e) => {
+                e.preventDefault();
+                handleNavClick('pillar-roadmap');
+              }}
+              className="block px-2.5 py-2 rounded-lg text-xs font-semibold text-slate-700 no-underline hover:bg-slate-50 hover:text-brand-teal"
+            >
+              1. Career Roadmap
+            </a>
+            <a
+              href="#pillar-certifications"
+              onClick={(e) => {
+                e.preventDefault();
+                handleNavClick('pillar-certifications');
+              }}
+              className="block px-2.5 py-2 rounded-lg text-xs font-semibold text-slate-700 no-underline hover:bg-slate-50 hover:text-brand-teal"
+            >
+              2. Skill Certifications
+            </a>
+            <a
+              href="#pillar-softskills"
+              onClick={(e) => {
+                e.preventDefault();
+                handleNavClick('pillar-softskills');
+              }}
+              className="block px-2.5 py-2 rounded-lg text-xs font-semibold text-slate-700 no-underline hover:bg-slate-50 hover:text-brand-teal"
+            >
+              3. Soft Skills
+            </a>
+            <a
+              href="#pillar-placements"
+              onClick={(e) => {
+                e.preventDefault();
+                handleNavClick('pillar-placements');
+              }}
+              className="block px-2.5 py-2 rounded-lg text-xs font-semibold text-slate-700 no-underline hover:bg-slate-50 hover:text-brand-teal"
+            >
+              4. Internships &amp; Placements
+            </a>
+            <a
+              href="#current-opening"
+              onClick={(e) => {
+                e.preventDefault();
+                handleNavClick('current-opening');
+              }}
+              className="block px-2.5 py-2 rounded-lg text-xs font-semibold text-slate-700 no-underline hover:bg-slate-50 hover:text-brand-teal"
+            >
+              Current Opening
+            </a>
+            <a
+              href="#pillar-startup"
+              onClick={(e) => {
+                e.preventDefault();
+                handleNavClick('pillar-startup');
+              }}
+              className="block px-2.5 py-2 rounded-lg text-xs font-semibold text-slate-700 no-underline hover:bg-slate-50 hover:text-brand-teal"
+            >
+              5. Start-up &amp; Market Research
+            </a>
+            <a
+              href="#interactive-launchpad"
+              onClick={(e) => {
+                e.preventDefault();
+                handleNavClick('interactive-launchpad');
+              }}
+              className="block px-2.5 py-2 rounded-lg text-xs font-semibold text-slate-700 no-underline hover:bg-slate-50 hover:text-brand-teal"
+            >
+              Interactive Tools &amp; Labs
+            </a>
+            <a
+              href="#contact-us"
+              onClick={(e) => {
+                e.preventDefault();
+                handleNavClick('contact-us');
+              }}
+              className="block px-2.5 py-2 rounded-lg text-xs font-semibold text-slate-700 no-underline hover:bg-slate-50 hover:text-brand-teal"
+            >
+              Contact Us
+            </a>
+          </div>
 
           {/* Mobile CTA and Auth Controls */}
           <div className="pt-2 border-t border-slate-200 flex flex-col gap-2">

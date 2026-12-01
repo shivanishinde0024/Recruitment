@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useCallback } from 'react';
-import { useParams } from 'next/navigation';
+import { useParams, usePathname } from 'next/navigation';
 import Link from 'next/link';
 import api from '../../../../services/api';
 import { downloadCandidateResume } from '../../../../services/downloadResume';
@@ -10,8 +10,11 @@ import { useAuth } from '../../../../context/AuthContext';
 
 export default function CandidateDetailPage() {
   const params = useParams();
+  const pathname = usePathname();
   const candidateId = params.id;
   const { user } = useAuth();
+  const isStaff = user?.role === 'staff' || pathname?.startsWith('/staff');
+  const candidatesBasePath = isStaff ? '/staff/candidates' : '/admin/candidates';
 
   const [candidate, setCandidate] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -61,20 +64,20 @@ export default function CandidateDetailPage() {
     return (
       <div className="container p-4">
         <div className="alert alert-danger">{error || 'Candidate not found'}</div>
-        <Link href="/admin/candidates" className="btn btn-outline-secondary btn-sm">
+        <Link href={candidatesBasePath} className="btn btn-outline-secondary btn-sm">
           ← Back to Candidates
         </Link>
       </div>
     );
   }
 
-  const canEdit = user?.role === 'admin' || (user?.role === 'staff' && String(candidate.uploaded_by) === String(user.id));
+  const canEdit = user?.role === 'admin' || user?.role === 'staff';
 
   return (
     <div className="container py-4">
       {/* Breadcrumb */}
       <div className="mb-3">
-        <Link href="/admin/candidates" className="btn btn-link btn-sm text-decoration-none p-0 text-muted">
+        <Link href={candidatesBasePath} className="btn btn-link btn-sm text-decoration-none p-0 text-muted">
           ← Back to Candidates
         </Link>
       </div>
@@ -96,7 +99,7 @@ export default function CandidateDetailPage() {
           <div className="d-flex gap-2 flex-wrap">
             {canEdit && (
               <Link
-                href={`/admin/candidates/${candidate.id}/edit`}
+                href={`${candidatesBasePath}/${candidate.id}/edit`}
                 className="btn btn-outline-secondary btn-sm px-3"
               >
                 ✏ Edit Profile

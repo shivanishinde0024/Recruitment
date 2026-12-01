@@ -2,6 +2,7 @@
 'use client';
 
 import React from 'react';
+import CurrentOpeningsSection from './CurrentOpeningsSection';
 import {
   Compass,
   GraduationCap,
@@ -466,6 +467,9 @@ export default function PillarsSection({ onOpenConsultation, onOpenApply }) {
         </div>
       </div>
     </section>
+
+      {/* Current Opening (Active Jobs - Company details strictly hidden) */}
+      <CurrentOpeningsSection onOpenApply={onOpenApply} />
 
       {/* Strategic Pillar 5: Start-up & Market Research */}
       <section id="pillar-startup" style={{ scrollMarginTop: '76px' }} className="py-8 border-b border-slate-200 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">

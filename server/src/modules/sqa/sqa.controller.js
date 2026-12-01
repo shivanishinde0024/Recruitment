@@ -27,7 +27,7 @@ const deleteLead = asyncHandler(async (req, res) => {
 });
 
 const createApplication = asyncHandler(async (req, res) => {
-  const app = await sqaService.createApplication(req.body);
+  const app = await sqaService.createApplication(req.body, req.file);
   return created(res, app, 'Candidate registered with Placement Cell');
 });
 

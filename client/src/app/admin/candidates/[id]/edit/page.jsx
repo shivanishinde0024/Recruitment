@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
-import { useParams, useRouter } from 'next/navigation';
+import { useParams, useRouter, usePathname } from 'next/navigation';
 import api from '../../../../../services/api';
 import { useAuth } from '../../../../../context/AuthContext';
 import LocationCascade from '../../../../../components/forms/LocationCascade';
@@ -10,9 +10,12 @@ import SkillMultiSelect from '../../../../../components/forms/SkillMultiSelect';
 
 export default function EditCandidatePage() {
   const params = useParams();
+  const pathname = usePathname();
   const candidateId = params.id;
   const router = useRouter();
   const { user, loading: authLoading } = useAuth();
+  const isStaff = user?.role === 'staff' || pathname?.startsWith('/staff');
+  const candidatesBasePath = isStaff ? '/staff/candidates' : '/admin/candidates';
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -161,7 +164,7 @@ export default function EditCandidatePage() {
       if (res.data?.success) {
         setSuccessMsg('Candidate profile updated successfully!');
         setTimeout(() => {
-          router.push(`/admin/candidates/${candidateId}`);
+          router.push(`${candidatesBasePath}/${candidateId}`);
         }, 1200);
       }
     } catch (err) {
@@ -184,7 +187,7 @@ export default function EditCandidatePage() {
     <div className="container py-4">
       {/* Breadcrumb */}
       <div className="mb-3 d-flex justify-content-between align-items-center">
-        <Link href={`/admin/candidates/${candidateId}`} className="btn btn-link btn-sm text-decoration-none p-0 text-muted">
+        <Link href={`${candidatesBasePath}/${candidateId}`} className="btn btn-link btn-sm text-decoration-none p-0 text-muted">
           ← Back to Candidate Profile
         </Link>
         <span className="badge bg-light text-dark border">Status: {candidateStatus.toUpperCase()}</span>
@@ -457,7 +460,7 @@ export default function EditCandidatePage() {
           </div>
 
           <div className="mt-4 pt-3 border-top text-end">
-            <Link href={`/admin/candidates/${candidateId}`} className="btn btn-outline-secondary me-2">
+            <Link href={`${candidatesBasePath}/${candidateId}`} className="btn btn-outline-secondary me-2">
               Cancel
             </Link>
             <button type="submit" className="btn btn-primary px-4" disabled={saving}>

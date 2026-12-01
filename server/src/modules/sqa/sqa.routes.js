@@ -1,5 +1,6 @@
 const express = require('express');
 const validate = require('../../middleware/validate');
+const { createUploader } = require('../../middleware/upload');
 const {
   createLeadSchema,
   updateLeadStatusSchema,
@@ -8,6 +9,7 @@ const {
 const sqaController = require('./sqa.controller');
 
 const router = express.Router();
+const resumeUploader = createUploader('resume');
 
 // Public Admissions & Consultation Inquiries (supports both /leads and root when mounted under /sqa or /leads)
 router.post('/', validate(createLeadSchema), sqaController.createLead);
@@ -26,10 +28,10 @@ router.patch('/leads/:id/status', validate(updateLeadStatusSchema), sqaControlle
 router.delete('/:id', sqaController.deleteLead);
 router.delete('/leads/:id', sqaController.deleteLead);
 
-// Candidate & Placement Applications
-router.post('/apply', validate(createApplicationSchema), sqaController.createApplication);
-router.post('/applications', validate(createApplicationSchema), sqaController.createApplication);
-router.post('/applications/apply', validate(createApplicationSchema), sqaController.createApplication);
+// Candidate & Placement Applications (supports optional multipart resume upload)
+router.post('/apply', resumeUploader.single('resume'), validate(createApplicationSchema), sqaController.createApplication);
+router.post('/applications', resumeUploader.single('resume'), validate(createApplicationSchema), sqaController.createApplication);
+router.post('/applications/apply', resumeUploader.single('resume'), validate(createApplicationSchema), sqaController.createApplication);
 
 // Certificate Ledger Verification
 router.get('/certificates/verify/:code', sqaController.verifyCertificate);

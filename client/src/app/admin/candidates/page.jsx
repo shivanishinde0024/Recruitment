@@ -2,11 +2,13 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import api from '../../../services/api';
 import { downloadCandidateResume } from '../../../services/downloadResume';
 import DataTable from '../../../components/tables/DataTable';
 import FilterBar from '../../../components/forms/FilterBar';
 import StatusBadge from '../../../components/ui/StatusBadge';
+import { useAuth } from '../../../context/AuthContext';
 
 const STATUS_OPTIONS = [
   { label: 'All Statuses', value: '' },
@@ -17,6 +19,11 @@ const STATUS_OPTIONS = [
 ];
 
 export default function AdminCandidatesPage() {
+  const pathname = usePathname();
+  const { user } = useAuth();
+  const isStaff = user?.role === 'staff' || pathname?.startsWith('/staff');
+  const candidatesBasePath = isStaff ? '/staff/candidates' : '/admin/candidates';
+
   const [candidates, setCandidates] = useState([]);
   const [pageSize, setPageSize] = useState(25);
   const [meta, setMeta] = useState({ page: 1, limit: 25, total: 0, totalPages: 1 });
@@ -185,7 +192,7 @@ export default function AdminCandidatesPage() {
       key: 'name',
       render: (row) => (
         <div>
-          <Link href={`/admin/candidates/${row.id}`} className="fw-semibold text-primary text-decoration-none">
+          <Link href={`${candidatesBasePath}/${row.id}`} className="fw-semibold text-primary text-decoration-none">
             {row.name}
           </Link>
           <div className="text-muted small">
@@ -276,14 +283,14 @@ export default function AdminCandidatesPage() {
       render: (row) => (
         <div className="d-flex flex-wrap gap-1 align-items-center">
           <Link
-            href={`/admin/candidates/${row.id}`}
+            href={`${candidatesBasePath}/${row.id}`}
             className="btn btn-sm btn-outline-primary py-1 px-2"
             title="View Complete Profile"
           >
             Profile
           </Link>
           <Link
-            href={`/admin/candidates/${row.id}/edit`}
+            href={`${candidatesBasePath}/${row.id}/edit`}
             className="btn btn-sm btn-outline-secondary py-1 px-2"
             title="Edit Candidate Information"
           >
@@ -338,10 +345,10 @@ export default function AdminCandidatesPage() {
           </p>
         </div>
         <div className="d-flex gap-2">
-          <Link href="/admin/candidates/bulk" className="btn btn-outline-primary">
+          <Link href={`${candidatesBasePath}/bulk`} className="btn btn-outline-primary">
             ⬆ Bulk Import (Excel/Zip)
           </Link>
-          <Link href="/admin/candidates/create" className="btn btn-primary px-3">
+          <Link href={`${candidatesBasePath}/create`} className="btn btn-primary px-3">
             + Add Candidate
           </Link>
         </div>
