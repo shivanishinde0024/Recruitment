@@ -12,6 +12,7 @@ export default function CompanyProfilePage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [uploadingDoc, setUploadingDoc] = useState(false);
+  const [uploadingLogo, setUploadingLogo] = useState(false);
   const [message, setMessage] = useState(null);
   const [error, setError] = useState(null);
 
@@ -154,6 +155,41 @@ export default function CompanyProfilePage() {
     }
   };
 
+  const handleLogoUpload = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file || !company) return;
+
+    const allowed = ['image/png', 'image/jpeg', 'image/jpg', 'image/webp'];
+    if (!allowed.includes(file.type)) {
+      setError('Company logo must be PNG, JPG, JPEG, or WEBP.');
+      return;
+    }
+    if (file.size > 2 * 1024 * 1024) {
+      setError('Company logo must not exceed 2 MB.');
+      return;
+    }
+
+    setUploadingLogo(true);
+    setError(null);
+    setMessage(null);
+    try {
+      const fd = new FormData();
+      fd.append('logo', file);
+      const res = await api.post(`/companies/${company.id}/logo`, fd, {
+        headers: { 'Content-Type': 'multipart/form-data' }
+      });
+      if (res.data?.success) {
+        setCompany(res.data.data);
+        setMessage('Company logo updated successfully.');
+      }
+    } catch (err) {
+      setError(err.response?.data?.message || 'Failed to upload company logo');
+    } finally {
+      setUploadingLogo(false);
+      e.target.value = '';
+    }
+  };
+
   if (loading) {
     return (
       <div className="container p-4 text-center py-5">
@@ -167,21 +203,48 @@ export default function CompanyProfilePage() {
     <div className="container py-4">
       {/* Profile Header */}
       <div className="card shadow-sm border-0 mb-4 p-4">
-        <div className="d-flex justify-content-between align-items-center flex-wrap gap-2">
-          <div>
-            <div className="d-flex align-items-center gap-2 mb-1">
-              <h1 className="h3 fw-bold mb-0">{company?.company_name}</h1>
-              <StatusBadge status={company?.status} />
-              {company?.needs_reverification && (
-                <span className="badge bg-warning text-dark border border-warning">
-                  ⚠ Reverification Required
-                </span>
+        <div className="d-flex justify-content-between align-items-center flex-wrap gap-3">
+          <div className="d-flex align-items-center gap-3">
+            <div
+              className="rounded border bg-light d-flex align-items-center justify-content-center overflow-hidden flex-shrink-0"
+              style={{ width: '64px', height: '64px' }}
+            >
+              {company?.logo_url ? (
+                <img
+                  src={company.logo_url}
+                  alt={company.company_name}
+                  style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }}
+                />
+              ) : (
+                <span className="fs-4">🏢</span>
               )}
             </div>
-            <p className="text-muted small mb-0">
-              Manage your company information and compliance documents.
-            </p>
+            <div>
+              <div className="d-flex align-items-center gap-2 mb-1">
+                <h1 className="h3 fw-bold mb-0">{company?.company_name}</h1>
+                <StatusBadge status={company?.status} />
+                {company?.needs_reverification && (
+                  <span className="badge bg-warning text-dark border border-warning">
+                    ⚠ Reverification Required
+                  </span>
+                )}
+              </div>
+              <p className="text-muted small mb-0">
+                Manage your company information and compliance documents.
+              </p>
+            </div>
           </div>
+
+          <label className="btn btn-sm btn-outline-primary mb-0" style={{ cursor: 'pointer' }}>
+            {uploadingLogo ? 'Uploading Logo...' : company?.logo_url ? 'Change Logo' : 'Upload Logo'}
+            <input
+              type="file"
+              className="d-none"
+              accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp"
+              onChange={handleLogoUpload}
+              disabled={uploadingLogo}
+            />
+          </label>
         </div>
 
         {company?.status === 'pending' && (

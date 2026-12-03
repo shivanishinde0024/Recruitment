@@ -71,6 +71,7 @@ export default function RegisterPage() {
     pan_doc: null,
     incorporation_doc: null
   });
+  const [logoPreview, setLogoPreview] = useState(null);
 
   useEffect(() => {
     // Fetch industries and company types for dropdowns
@@ -99,9 +100,35 @@ export default function RegisterPage() {
 
   const handleFileChange = (e) => {
     const { name, files: selectedFiles } = e.target;
-    if (selectedFiles && selectedFiles[0]) {
-      setFiles((prev) => ({ ...prev, [name]: selectedFiles[0] }));
+    if (!selectedFiles || !selectedFiles[0]) return;
+    const file = selectedFiles[0];
+
+    if (name === 'logo') {
+      const allowedTypes = ['image/png', 'image/jpeg', 'image/jpg', 'image/webp'];
+      const lowerName = file.name.toLowerCase();
+      const validExt = ['.png', '.jpg', '.jpeg', '.webp'].some((ext) => lowerName.endsWith(ext));
+      if (!allowedTypes.includes(file.type) && !validExt) {
+        setError('Invalid logo format. Please upload a PNG, JPG, JPEG, or WEBP image.');
+        e.target.value = '';
+        return;
+      }
+      if (file.size > 2 * 1024 * 1024) {
+        setError('Company logo must not exceed 2 MB.');
+        e.target.value = '';
+        return;
+      }
+      setError(null);
+      if (logoPreview) URL.revokeObjectURL(logoPreview);
+      setLogoPreview(URL.createObjectURL(file));
     }
+
+    setFiles((prev) => ({ ...prev, [name]: file }));
+  };
+
+  const handleRemoveLogo = () => {
+    if (logoPreview) URL.revokeObjectURL(logoPreview);
+    setLogoPreview(null);
+    setFiles((prev) => ({ ...prev, logo: null }));
   };
 
   const handleCascadeChange = ({ countryId, stateId, cityId }) => {
@@ -136,6 +163,11 @@ export default function RegisterPage() {
     } else if (step === 4) {
       if (!formData.contact_person || !formData.contact_email || !formData.contact_mobile) {
         setError('Please fill in all required contact person fields.');
+        return false;
+      }
+    } else if (step === 5) {
+      if (!files.logo) {
+        setError('Company logo is mandatory. Please upload a PNG, JPG, JPEG, or WEBP logo (max 2MB).');
         return false;
       }
     }
@@ -582,16 +614,58 @@ export default function RegisterPage() {
                   <h2 className="h5 fw-bold mb-3">5. Verification Documents & Review</h2>
                   <div className="row g-3 mb-4">
                     <div className="col-md-6">
-                      <label className="form-label small fw-semibold">Company Logo (JPG/PNG, max 2MB)</label>
-                      <input
-                        type="file"
-                        name="logo"
-                        className="form-control"
-                        accept="image/png,image/jpeg,image/webp"
-                        onChange={handleFileChange}
-                      />
-                      {files.logo && (
-                        <div className="text-success small mt-1">✓ Attached: {files.logo.name}</div>
+                      <label className="form-label small fw-semibold">
+                        Company Logo * <span className="text-muted fw-normal">(PNG, JPG, JPEG, WEBP • max 2MB)</span>
+                      </label>
+                      {!files.logo ? (
+                        <input
+                          type="file"
+                          name="logo"
+                          className="form-control"
+                          accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp"
+                          onChange={handleFileChange}
+                          required
+                        />
+                      ) : (
+                        <div className="border rounded p-2.5 bg-light d-flex align-items-center justify-content-between gap-3">
+                          <div className="d-flex align-items-center gap-2.5 overflow-hidden">
+                            {logoPreview && (
+                              <img
+                                src={logoPreview}
+                                alt="Company Logo Preview"
+                                className="rounded border bg-white"
+                                style={{ width: '48px', height: '48px', objectFit: 'contain' }}
+                              />
+                            )}
+                            <div className="overflow-hidden">
+                              <div className="small fw-semibold text-success text-truncate">
+                                ✓ {files.logo.name}
+                              </div>
+                              <div className="text-muted extra-small">
+                                {(files.logo.size / 1024).toFixed(1)} KB
+                              </div>
+                            </div>
+                          </div>
+                          <div className="d-flex gap-1 flex-shrink-0">
+                            <label className="btn btn-sm btn-outline-primary mb-0" style={{ cursor: 'pointer' }}>
+                              Replace
+                              <input
+                                type="file"
+                                name="logo"
+                                className="d-none"
+                                accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp"
+                                onChange={handleFileChange}
+                              />
+                            </label>
+                            <button
+                              type="button"
+                              className="btn btn-sm btn-outline-danger"
+                              onClick={handleRemoveLogo}
+                            >
+                              Remove
+                            </button>
+                          </div>
+                        </div>
                       )}
                     </div>
                     <div className="col-md-6">

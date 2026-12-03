@@ -1,4 +1,5 @@
 const express = require('express');
+const path = require('path');
 const helmet = require('helmet');
 const hpp = require('hpp');
 const cors = require('cors');
@@ -8,7 +9,7 @@ const rateLimit = require('express-rate-limit');
 
 const routes = require('./routes');
 const { errorHandler, notFound } = require('./middleware/error');
-const { CLIENT_URL, NODE_ENV } = require('./config/env');
+const { CLIENT_URL, NODE_ENV, UPLOAD_DIR } = require('./config/env');
 
 const app = express();
 
@@ -116,6 +117,9 @@ if (NODE_ENV !== 'production') {
 </html>`);
   });
 }
+
+// Serve uploaded public assets (company logos, website banners, about us images)
+app.use('/uploads', express.static(path.resolve(UPLOAD_DIR)));
 
 // Direct aliases for SQA landing page actions
 const sqaRoutes = require('./modules/sqa/sqa.routes');

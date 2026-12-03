@@ -1,24 +1,18 @@
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
 import api from '../../services/api';
 import {
   Briefcase,
+  Building2,
   MapPin,
-  Clock,
-  GraduationCap,
   Search,
   Sparkles,
   Calendar,
   X,
-  IndianRupee
+  ArrowRight
 } from 'lucide-react';
-
-const WORK_MODE_STYLES = {
-  onsite: 'bg-teal-50 text-teal-700 border-teal-200',
-  hybrid: 'bg-indigo-50 text-indigo-700 border-indigo-200',
-  remote: 'bg-emerald-50 text-emerald-700 border-emerald-200'
-};
 
 const WORK_MODE_LABELS = {
   onsite: 'On-site',
@@ -45,7 +39,7 @@ function formatExperience(min, max) {
   const maxVal = max != null ? Number(max) : null;
   if (maxVal && maxVal > minVal) return `${minVal} - ${maxVal} yrs`;
   if (minVal > 0) return `${minVal}+ yrs`;
-  return 'Fresher / Entry';
+  return 'Fresher';
 }
 
 function formatSalary(min, max, currency = 'INR') {
@@ -63,12 +57,58 @@ function formatSalary(min, max, currency = 'INR') {
   return `Up to ${symbol}${fmt(max)}`;
 }
 
-export default function CurrentOpeningsSection({ onOpenApply }) {
+function formatPostedDate(rawDate) {
+  if (!rawDate) return null;
+  const d = new Date(rawDate);
+  if (Number.isNaN(d.getTime())) return null;
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  const dd = String(d.getDate()).padStart(2, '0');
+  const yyyy = d.getFullYear();
+  return `${mm}/${dd}/${yyyy}`;
+}
+
+function CompanyLogo({ src, name, sizeClass = 'w-11 h-11' }) {
+  const [imgError, setImgError] = useState(false);
+
+  if (!src || imgError) {
+    return (
+      <div
+        className={`${sizeClass} rounded-xl bg-teal-50 border border-teal-100 flex items-center justify-center flex-shrink-0 text-teal-700`}
+        title={name}
+      >
+        <Building2 className="w-5 h-5" />
+      </div>
+    );
+  }
+
+  return (
+    <div
+      className={`${sizeClass} rounded-xl bg-teal-50 border border-teal-100 flex items-center justify-center p-1 overflow-hidden flex-shrink-0`}
+    >
+      <img
+        src={src}
+        alt={`${name || 'Company'} logo`}
+        onError={() => setImgError(true)}
+        className="max-w-full max-h-full object-contain"
+      />
+    </div>
+  );
+}
+
+export default function CurrentOpeningsSection({
+  onOpenApply,
+  limit = null,
+  showFilters = true,
+  showViewMore = false,
+  showLoadMore = false,
+  initialCompanyId = ''
+}) {
   const [jobs, setJobs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [workModeFilter, setWorkModeFilter] = useState('all');
+  const [visibleCount, setVisibleCount] = useState(limit || 9);
   const [selectedJob, setSelectedJob] = useState(null);
 
   useEffect(() => {
@@ -77,7 +117,9 @@ export default function CurrentOpeningsSection({ onOpenApply }) {
       setLoading(true);
       setError(null);
       try {
-        const res = await api.get('/jobs/public?limit=50');
+        const queryLimit = limit ? Math.max(limit, 4) : 100;
+        const companyParam = initialCompanyId ? `&company_id=${initialCompanyId}` : '';
+        const res = await api.get(`/jobs/public?limit=${queryLimit}${companyParam}`);
         if (active && res.data?.success) {
           setJobs(res.data.data || []);
         }
@@ -94,7 +136,7 @@ export default function CurrentOpeningsSection({ onOpenApply }) {
     return () => {
       active = false;
     };
-  }, []);
+  }, [limit, initialCompanyId]);
 
   const filteredJobs = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -106,6 +148,7 @@ export default function CurrentOpeningsSection({ onOpenApply }) {
       const skillText = (job.skills || []).map((s) => s.name).join(' ').toLowerCase();
       return (
         (job.title || '').toLowerCase().includes(q) ||
+        (job.company_name || '').toLowerCase().includes(q) ||
         (job.job_code || '').toLowerCase().includes(q) ||
         (job.department || '').toLowerCase().includes(q) ||
         (job.category || '').toLowerCase().includes(q) ||
@@ -115,85 +158,96 @@ export default function CurrentOpeningsSection({ onOpenApply }) {
     });
   }, [jobs, searchQuery, workModeFilter]);
 
+  const displayedJobs = useMemo(() => {
+    if (limit) return filteredJobs.slice(0, limit);
+    if (showLoadMore) return filteredJobs.slice(0, visibleCount);
+    return filteredJobs;
+  }, [filteredJobs, limit, showLoadMore, visibleCount]);
+
+  const hasMoreToLoad = showLoadMore && visibleCount < filteredJobs.length;
+
   return (
     <section
       id="current-opening"
       style={{ scrollMarginTop: '76px' }}
-      className="py-[44px] border-b border-slate-200 max-w-7xl mx-auto px-[16px] sm:px-[24px] lg:px-[32px]"
+      className="py-[40px] border-b border-slate-200 max-w-7xl mx-auto px-[16px] sm:px-[24px] lg:px-[32px]"
     >
       {/* Section Header */}
-      <div className="text-center max-w-3xl mx-auto mb-[36px] space-y-2">
-        <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest text-brand-teal">
+      <div className="text-center max-w-3xl mx-auto mb-[28px] space-y-2">
+        <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest text-teal-700">
           <Sparkles className="w-3.5 h-3.5" />
           Live Placement Desk
         </span>
         <h2 className="text-3xl sm:text-4xl font-serif font-black text-slate-900">
-          Current Opening
+          Current Openings
         </h2>
-        <p className="text-xs sm:text-sm text-slate-600 font-medium">
-          Explore active verified opportunities managed by our corporate placement desk. Submit your profile to get matched directly with hiring teams.
+        <p className="text-xs sm:text-sm text-slate-500 font-medium">
+          {limit
+            ? 'Explore the latest verified career opportunities from our approved hiring partners.'
+            : 'Browse all active verified opportunities managed by our corporate placement desk.'}
         </p>
       </div>
 
       {/* Search & Work Mode Filters */}
-      <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-[12px] mb-[28px] bg-white border border-slate-200 rounded-2xl p-[14px] shadow-sm">
-        <div className="relative flex-grow">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search by role, skill, department, or city..."
-            className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-10 pr-4 py-[8px] text-xs text-slate-800 placeholder:text-slate-400 outline-none focus:border-teal-600 transition"
-          />
-        </div>
+      {showFilters && (
+        <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-[12px] mb-[24px] bg-white border border-slate-200 rounded-2xl p-[14px] shadow-sm">
+          <div className="relative flex-grow">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search by role, company, skill, department, or city..."
+              className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-10 pr-4 py-[8px] text-xs text-slate-800 placeholder:text-slate-400 outline-none focus:border-teal-700 transition"
+            />
+          </div>
 
-        <div className="flex flex-wrap items-center gap-[6px]">
-          {[
-            { id: 'all', label: 'All Modes' },
-            { id: 'onsite', label: 'On-site' },
-            { id: 'hybrid', label: 'Hybrid' },
-            { id: 'remote', label: 'Remote' }
-          ].map((mode) => (
-            <button
-              key={mode.id}
-              type="button"
-              onClick={() => setWorkModeFilter(mode.id)}
-              className={`px-[12px] py-[6px] rounded-xl text-xs font-semibold transition cursor-pointer ${
-                workModeFilter === mode.id
-                  ? 'bg-teal-600 text-white shadow-sm'
-                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-              }`}
-            >
-              {mode.label}
-            </button>
-          ))}
+          <div className="flex flex-wrap items-center gap-[6px]">
+            {[
+              { id: 'all', label: 'All Modes' },
+              { id: 'onsite', label: 'On-site' },
+              { id: 'hybrid', label: 'Hybrid' },
+              { id: 'remote', label: 'Remote' }
+            ].map((mode) => (
+              <button
+                key={mode.id}
+                type="button"
+                onClick={() => setWorkModeFilter(mode.id)}
+                className={`px-[12px] py-[6px] rounded-xl text-xs font-semibold transition cursor-pointer border-0 ${
+                  workModeFilter === mode.id
+                    ? 'bg-teal-700 text-white shadow-sm'
+                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                }`}
+              >
+                {mode.label}
+              </button>
+            ))}
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Openings Content */}
       {loading ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-[20px]">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 max-w-7xl mx-auto">
           {[1, 2, 3].map((idx) => (
             <div
               key={idx}
-              className="bg-white border border-slate-200 rounded-2xl shadow-sm animate-pulse overflow-hidden flex flex-col"
+              className="bg-white border border-slate-200 rounded-2xl shadow-sm p-[20px] animate-pulse flex flex-col gap-[12px]"
             >
-              <div className="p-[18px] border-b border-slate-100 bg-slate-50/70 space-y-2.5">
-                <div className="flex justify-between">
-                  <div className="h-5 w-24 bg-slate-200 rounded-md" />
-                  <div className="h-5 w-20 bg-slate-200 rounded-full" />
+              <div className="flex justify-between">
+                <div className="h-5 w-24 bg-slate-200 rounded" />
+                <div className="h-5 w-24 bg-slate-100 rounded-full" />
+              </div>
+              <div className="flex items-center gap-[12px]">
+                <div className="w-11 h-11 rounded-xl bg-teal-50" />
+                <div className="flex-1 space-y-1.5">
+                  <div className="h-4 w-3/4 bg-slate-200 rounded" />
+                  <div className="h-3 w-1/2 bg-slate-100 rounded" />
                 </div>
-                <div className="h-5 w-3/4 bg-slate-200 rounded-md" />
-                <div className="h-3.5 w-1/2 bg-slate-100 rounded-md" />
               </div>
-              <div className="p-[18px] space-y-3 flex-1">
-                <div className="h-16 w-full bg-slate-100 rounded-xl" />
-                <div className="h-10 w-full bg-slate-100 rounded-lg" />
-              </div>
-              <div className="px-[18px] py-[12px] border-t border-slate-100 bg-slate-50/70">
-                <div className="h-9 w-full bg-slate-200 rounded-xl" />
-              </div>
+              <div className="h-9 w-full bg-slate-50 rounded-lg" />
+              <div className="h-8 w-full bg-slate-100 rounded" />
+              <div className="h-9 w-full bg-slate-200 rounded-xl" />
             </div>
           ))}
         </div>
@@ -201,7 +255,7 @@ export default function CurrentOpeningsSection({ onOpenApply }) {
         <div className="bg-white border border-slate-200 rounded-2xl p-[32px] text-center shadow-sm">
           <p className="text-xs sm:text-sm text-slate-500 mb-0">{error}</p>
         </div>
-      ) : filteredJobs.length === 0 ? (
+      ) : displayedJobs.length === 0 ? (
         <div className="bg-white border border-slate-200 rounded-2xl p-[36px] text-center shadow-sm space-y-2">
           <Briefcase className="w-8 h-8 text-slate-300 mx-auto" />
           <h3 className="font-serif font-bold text-base text-slate-800 mb-0">
@@ -217,7 +271,7 @@ export default function CurrentOpeningsSection({ onOpenApply }) {
               <button
                 type="button"
                 onClick={() => onOpenApply('General Placement Roster')}
-                className="sqa-card-btn max-w-xs mx-auto bg-gradient-to-r from-teal-600 to-cyan-600 hover:from-teal-700 hover:to-cyan-700"
+                className="px-5 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-bold text-xs border-0 cursor-pointer inline-flex items-center gap-1.5"
               >
                 <span>Submit Your Profile</span>
                 <span>→</span>
@@ -226,158 +280,177 @@ export default function CurrentOpeningsSection({ onOpenApply }) {
           )}
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-[20px]">
-          {filteredJobs.map((job) => {
-            const salaryLabel = formatSalary(job.salary_min, job.salary_max, job.currency);
-            const modeClass = WORK_MODE_STYLES[job.work_mode] || WORK_MODE_STYLES.onsite;
-            const modeLabel = WORK_MODE_LABELS[job.work_mode] || 'On-site';
-            const cleanDesc = stripHtml(job.description);
-            const visibleSkills = (job.skills || []).slice(0, 4);
-            const extraSkillCount = Math.max(0, (job.skills || []).length - 4);
+        <>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 max-w-7xl mx-auto">
+            {displayedJobs.map((job) => {
+              const salaryLabel = formatSalary(job.salary_min, job.salary_max, job.currency);
+              const modeLabel = WORK_MODE_LABELS[job.work_mode] || 'On-site';
+              const cleanDesc = stripHtml(job.description);
+              const allSkills = job.skills || [];
+              const visibleSkills = allSkills.slice(0, 3);
+              const extraSkillCount = Math.max(0, allSkills.length - 3);
+              const postedDateStr = formatPostedDate(job.created_at);
+              const deptOrCat = [job.department, job.category].filter(Boolean).join(' / ');
 
-            return (
-              <article
-                key={job.id}
-                className="bg-white border border-slate-200 rounded-2xl shadow-sm flex flex-col overflow-hidden hover:border-teal-500 hover:shadow-lg transition-all duration-200"
-              >
-                {/* 1. JOB HEADER SECTION */}
-                <header className="px-[18px] pt-[16px] pb-[14px] bg-slate-50/70 border-b border-slate-100 space-y-[10px]">
+              return (
+                <article
+                  key={job.id}
+                  className="bg-white border border-slate-200 rounded-2xl shadow-sm p-[20px] flex flex-col gap-[12px] hover:border-teal-700 hover:shadow-md transition-all duration-200"
+                >
+                  {/* PHASE 3A: Top Header Row (Job ID Left | Work Mode & Openings Right) */}
                   <div className="flex items-center justify-between gap-[8px] flex-wrap">
-                    <span className="px-[10px] py-[3px] rounded-md bg-white text-slate-700 font-mono text-[10.5px] font-bold border border-slate-200">
+                    <span className="px-[8px] py-[2px] rounded bg-slate-100 text-slate-700 font-mono text-[10.5px] font-bold border border-slate-200">
                       {job.job_code}
                     </span>
                     <div className="flex items-center gap-[6px]">
-                      <span
-                        className={`px-[10px] py-[3px] rounded-full text-[10.5px] font-bold border ${modeClass}`}
-                      >
+                      <span className="px-[8px] py-[2px] rounded-full text-[10.5px] font-semibold bg-teal-50 text-teal-700">
                         {modeLabel}
                       </span>
-                      <span className="px-[10px] py-[3px] rounded-full text-[10.5px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
+                      <span className="px-[8px] py-[2px] rounded-full text-[10.5px] font-semibold bg-amber-50 text-amber-700">
                         {job.positions_required}{' '}
                         {job.positions_required === 1 ? 'Opening' : 'Openings'}
                       </span>
                     </div>
                   </div>
 
-                  <div>
-                    <h3 className="font-serif font-bold text-[17px] text-slate-900 mb-[2px] leading-snug line-clamp-2">
-                      {job.title}
-                    </h3>
-                    {(job.department || job.category) && (
-                      <p className="text-[11.5px] font-semibold text-teal-700 mb-0 truncate">
-                        {[job.department, job.category].filter(Boolean).join(' • ')}
+                  {/* PHASE 3B: Company Logo & Job Title Row */}
+                  <div className="flex items-center gap-[12px] min-w-0">
+                    <CompanyLogo
+                      src={job.company_logo_url}
+                      name={job.company_name}
+                      sizeClass="w-11 h-11"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <h3
+                        className="font-serif font-bold text-[15.5px] text-slate-900 truncate mb-[2px]"
+                        title={job.title}
+                      >
+                        {job.title}
+                      </h3>
+                      <p className="text-[11.5px] text-slate-500 truncate mb-0">
+                        {job.company_id ? (
+                          <Link
+                            href={`/companies/${job.company_id}`}
+                            className="font-semibold text-teal-700 hover:underline no-underline"
+                          >
+                            {job.company_name}
+                          </Link>
+                        ) : (
+                          <span className="font-semibold text-teal-700">{job.company_name}</span>
+                        )}
+                        {deptOrCat && <span> • {deptOrCat}</span>}
                       </p>
-                    )}
-                  </div>
-                </header>
-
-                {/* 2. JOB BODY SECTION */}
-                <div className="px-[18px] py-[16px] flex-1 flex flex-col gap-[12px]">
-                  {/* Job Information Metadata Grid */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-[12px] gap-y-[8px] bg-slate-50/80 border border-slate-100 rounded-xl px-[12px] py-[10px] text-[11.5px] text-slate-700">
-                    <div className="flex items-center gap-[6px] min-w-0" title={job.location}>
-                      <MapPin className="w-3.5 h-3.5 text-teal-600 flex-shrink-0" />
-                      <span className="truncate font-medium">{job.location}</span>
-                    </div>
-                    <div
-                      className="flex items-center gap-[6px] min-w-0"
-                      title={formatExperience(job.exp_min, job.exp_max)}
-                    >
-                      <Clock className="w-3.5 h-3.5 text-teal-600 flex-shrink-0" />
-                      <span className="truncate font-medium">
-                        {formatExperience(job.exp_min, job.exp_max)}
-                      </span>
-                    </div>
-                    <div
-                      className="flex items-center gap-[6px] min-w-0"
-                      title={job.employment_type || 'Full-time'}
-                    >
-                      <Briefcase className="w-3.5 h-3.5 text-teal-600 flex-shrink-0" />
-                      <span className="truncate font-medium">
-                        {job.employment_type || 'Full-time'}
-                      </span>
-                    </div>
-                    <div
-                      className="flex items-center gap-[6px] min-w-0"
-                      title={job.qualification || 'Any Graduate'}
-                    >
-                      <GraduationCap className="w-3.5 h-3.5 text-teal-600 flex-shrink-0" />
-                      <span className="truncate font-medium">
-                        {job.qualification || 'Any Graduate'}
-                      </span>
                     </div>
                   </div>
 
-                  {/* Salary Section */}
-                  <div className="flex items-center">
-                    {salaryLabel ? (
-                      <div className="inline-flex items-center gap-[6px] px-[12px] py-[5px] rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11.5px] font-bold">
-                        <IndianRupee className="w-3.5 h-3.5 text-emerald-600 flex-shrink-0" />
-                        <span>CTC: {salaryLabel}</span>
-                      </div>
-                    ) : (
-                      <div className="inline-flex items-center gap-[6px] px-[12px] py-[5px] rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11.5px] font-bold">
-                        <IndianRupee className="w-3.5 h-3.5 text-emerald-600 flex-shrink-0" />
-                        <span>CTC: Competitive / As per Industry</span>
-                      </div>
-                    )}
+                  {/* PHASE 4: Inline Metadata & Salary Bar */}
+                  <div className="bg-slate-50/80 border border-slate-100 rounded-lg px-[12px] py-[8px] min-h-[54px] flex flex-wrap items-center justify-between gap-x-[10px] gap-y-[4px] text-[11px]">
+                    <div className="text-slate-600 flex flex-wrap items-center gap-x-[5px] gap-y-[2px] min-w-0">
+                      <span className="inline-flex items-center gap-1 font-medium text-slate-700">
+                        <MapPin className="w-3 h-3 text-teal-700 flex-shrink-0" />
+                        {job.location}
+                      </span>
+                      <span className="text-slate-400">•</span>
+                      <span>{formatExperience(job.exp_min, job.exp_max)}</span>
+                      <span className="text-slate-400">•</span>
+                      <span>{job.employment_type || 'Full-time'}</span>
+                      <span className="text-slate-400">•</span>
+                      <span>{job.qualification || 'Any Graduate'}</span>
+                    </div>
+
+                    <span className="text-teal-700 font-semibold whitespace-nowrap ml-auto">
+                      {salaryLabel ? `CTC: ${salaryLabel}` : 'CTC: Competitive'}
+                    </span>
                   </div>
 
-                  {/* Job Description (2-3 lines consistent height) */}
-                  <p className="text-[12px] text-slate-500 leading-[1.55] line-clamp-3 min-h-[3.7rem] mb-0">
+                  {/* PHASE 5A: 2-Line Description */}
+                  <p className="line-clamp-2 text-xs text-slate-500 leading-relaxed min-h-[2rem] mb-0">
                     {cleanDesc ||
                       'Exciting role with growth opportunities. Click Details to inspect full role specifications and apply directly.'}
                   </p>
 
-                  {/* Required Skills */}
+                  {/* PHASE 5B: Single Horizontal Skills Row */}
                   {visibleSkills.length > 0 && (
-                    <div className="flex flex-wrap items-center gap-[6px] mt-auto pt-[2px]">
+                    <div className="flex items-center gap-[6px] flex-nowrap overflow-hidden">
                       {visibleSkills.map((skill, idx) => (
                         <span
                           key={`${job.id}-skill-${idx}`}
-                          className={`px-[8px] py-[3px] rounded-md text-[10.5px] font-semibold border ${
-                            skill.is_mandatory
-                              ? 'bg-teal-50 text-teal-800 border-teal-200'
-                              : 'bg-slate-50 text-slate-600 border-slate-200'
-                          }`}
+                          className="text-[11px] px-[8px] py-[2px] rounded bg-slate-100 text-slate-700 font-medium whitespace-nowrap truncate max-w-[115px]"
+                          title={skill.name}
                         >
                           {skill.name}
                         </span>
                       ))}
                       {extraSkillCount > 0 && (
-                        <span className="px-[8px] py-[3px] rounded-md text-[10.5px] font-semibold bg-slate-100 text-slate-500 border border-slate-200">
+                        <span className="text-[11px] px-[8px] py-[2px] rounded bg-slate-100 text-slate-500 font-semibold whitespace-nowrap flex-shrink-0">
                           +{extraSkillCount} more
                         </span>
                       )}
                     </div>
                   )}
-                </div>
 
-                {/* 3. CARD FOOTER / ACTION BUTTONS */}
-                <footer className="px-[18px] py-[12px] bg-slate-50/70 border-t border-slate-100 flex items-center gap-[10px]">
-                  <button
-                    type="button"
-                    onClick={() => setSelectedJob(job)}
-                    className="sqa-focus px-[14px] py-[9px] rounded-xl text-xs font-bold text-slate-700 bg-white border border-slate-200 hover:bg-slate-100 hover:border-slate-300 transition cursor-pointer flex-shrink-0"
-                  >
-                    Details
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onOpenApply && onOpenApply(`${job.title} (${job.job_code})`)}
-                    className="sqa-card-btn sqa-focus flex-1 bg-gradient-to-r from-teal-600 to-cyan-600 hover:from-teal-700 hover:to-cyan-700"
-                  >
-                    <span>Apply Now</span>
-                    <span className="font-bold">→</span>
-                  </button>
-                </footer>
-              </article>
-            );
-          })}
-        </div>
+                  {/* PHASE 6: Footer (Posted Date + Separator + Action Buttons) */}
+                  <div className="mt-auto space-y-[10px]">
+                    <div className="text-[11px] text-slate-500 flex items-center gap-1.5">
+                      <Calendar className="w-3 h-3 text-slate-400 flex-shrink-0" />
+                      <span>{postedDateStr ? `Posted ${postedDateStr}` : 'Posted date N/A'}</span>
+                    </div>
+
+                    <div className="border-t border-slate-100 pt-[12px] flex items-center gap-[8px]">
+                      <button
+                        type="button"
+                        onClick={() => setSelectedJob(job)}
+                        className="px-[14px] py-[8px] rounded-xl text-xs font-bold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 hover:border-slate-300 transition cursor-pointer flex-shrink-0"
+                      >
+                        Details
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onOpenApply &&
+                          onOpenApply(`${job.title} - ${job.company_name} (${job.job_code})`)
+                        }
+                        className="flex-1 py-[8px] px-[14px] rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-bold text-xs transition flex items-center justify-center gap-1.5 border-0 cursor-pointer"
+                      >
+                        <span>Apply Now</span>
+                        <span>→</span>
+                      </button>
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+
+          {/* View More Jobs CTA on Landing Page */}
+          {showViewMore && (
+            <div className="mt-[28px] text-center">
+              <Link
+                href="/jobs"
+                className="inline-flex items-center gap-2 px-7 py-3 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs sm:text-sm shadow-md transition no-underline"
+              >
+                <span>View More Jobs</span>
+                <ArrowRight className="w-4 h-4" />
+              </Link>
+            </div>
+          )}
+
+          {/* Load More on Dedicated Jobs Page */}
+          {hasMoreToLoad && (
+            <div className="mt-[28px] text-center">
+              <button
+                type="button"
+                onClick={() => setVisibleCount((prev) => prev + 9)}
+                className="inline-flex items-center gap-2 px-7 py-3 rounded-2xl bg-white border border-slate-300 hover:border-teal-700 text-slate-800 font-bold text-xs sm:text-sm shadow-sm transition cursor-pointer"
+              >
+                <span>Load More Jobs ({filteredJobs.length - visibleCount} remaining)</span>
+              </button>
+            </div>
+          )}
+        </>
       )}
 
-      {/* Job Details Modal (Header / Body / Footer Flow — Strictly without Company Details) */}
+      {/* Job Details Modal */}
       {selectedJob && (
         <div
           className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-[16px]"
@@ -392,42 +465,47 @@ export default function CurrentOpeningsSection({ onOpenApply }) {
               <button
                 type="button"
                 onClick={() => setSelectedJob(null)}
-                className="absolute top-5 right-5 text-slate-500 hover:text-slate-800 cursor-pointer"
+                className="absolute top-5 right-5 text-slate-500 hover:text-slate-800 cursor-pointer border-0 bg-transparent"
                 aria-label="Close job details"
               >
                 <X className="w-5 h-5" />
               </button>
 
               <div className="flex items-center gap-[8px] flex-wrap pr-8">
-                <span className="px-[10px] py-[3px] rounded-md bg-white text-slate-700 font-mono text-[10.5px] font-bold border border-slate-200">
+                <span className="px-[10px] py-[3px] rounded bg-white text-slate-700 font-mono text-[10.5px] font-bold border border-slate-200">
                   {selectedJob.job_code}
                 </span>
-                <span
-                  className={`px-[10px] py-[3px] rounded-full text-[10.5px] font-bold border ${
-                    WORK_MODE_STYLES[selectedJob.work_mode] || WORK_MODE_STYLES.onsite
-                  }`}
-                >
+                <span className="px-[10px] py-[3px] rounded-full text-[10.5px] font-semibold bg-teal-50 text-teal-700">
                   {WORK_MODE_LABELS[selectedJob.work_mode] || 'On-site'}
                 </span>
-                <span className="px-[10px] py-[3px] rounded-full text-[10.5px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
+                <span className="px-[10px] py-[3px] rounded-full text-[10.5px] font-semibold bg-amber-50 text-amber-700">
                   {selectedJob.positions_required}{' '}
                   {selectedJob.positions_required === 1 ? 'Opening' : 'Openings'}
                 </span>
               </div>
 
-              <h3 className="font-serif font-bold text-xl text-slate-900 pt-[8px] mb-0 pr-6">
-                {selectedJob.title}
-              </h3>
-              {(selectedJob.department || selectedJob.category) && (
-                <p className="text-xs font-semibold text-teal-700 mt-[2px] mb-0">
-                  {[selectedJob.department, selectedJob.category].filter(Boolean).join(' • ')}
-                </p>
-              )}
+              <div className="flex items-center gap-[12px] pt-[12px] pr-6">
+                <CompanyLogo
+                  src={selectedJob.company_logo_url}
+                  name={selectedJob.company_name}
+                  sizeClass="w-12 h-12"
+                />
+                <div>
+                  <h3 className="font-serif font-bold text-xl text-slate-900 mb-0">
+                    {selectedJob.title}
+                  </h3>
+                  <p className="text-xs font-bold text-teal-700 mt-[2px] mb-0">
+                    {selectedJob.company_name}
+                    {(selectedJob.department || selectedJob.category) &&
+                      ` • ${[selectedJob.department, selectedJob.category].filter(Boolean).join(' / ')}`}
+                  </p>
+                </div>
+              </div>
             </div>
 
             {/* Modal Body */}
             <div className="p-[24px] overflow-y-auto space-y-4 flex-1">
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-[12px] bg-slate-50 border border-slate-200 rounded-2xl p-[14px] text-xs text-slate-700">
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-[12px] bg-slate-50/80 border border-slate-100 rounded-2xl p-[14px] text-xs text-slate-700">
                 <div>
                   <div className="text-[10px] uppercase font-bold text-slate-400">Location</div>
                   <div className="font-semibold">{selectedJob.location}</div>
@@ -448,7 +526,7 @@ export default function CurrentOpeningsSection({ onOpenApply }) {
                 </div>
                 <div>
                   <div className="text-[10px] uppercase font-bold text-slate-400">Compensation</div>
-                  <div className="font-semibold text-emerald-700">
+                  <div className="font-semibold text-teal-700">
                     {formatSalary(
                       selectedJob.salary_min,
                       selectedJob.salary_max,
@@ -456,12 +534,12 @@ export default function CurrentOpeningsSection({ onOpenApply }) {
                     ) || 'Competitive'}
                   </div>
                 </div>
-                {selectedJob.last_date && (
+                {formatPostedDate(selectedJob.created_at) && (
                   <div>
-                    <div className="text-[10px] uppercase font-bold text-slate-400">Apply By</div>
+                    <div className="text-[10px] uppercase font-bold text-slate-400">Posted On</div>
                     <div className="font-semibold flex items-center gap-1">
-                      <Calendar className="w-3 h-3 text-teal-600" />
-                      {new Date(selectedJob.last_date).toLocaleDateString()}
+                      <Calendar className="w-3 h-3 text-teal-700" />
+                      {formatPostedDate(selectedJob.created_at)}
                     </div>
                   </div>
                 )}
@@ -498,11 +576,7 @@ export default function CurrentOpeningsSection({ onOpenApply }) {
                     {selectedJob.skills.map((skill, idx) => (
                       <span
                         key={`modal-skill-${idx}`}
-                        className={`px-[10px] py-[4px] rounded-lg text-[11px] font-semibold border ${
-                          skill.is_mandatory
-                            ? 'bg-teal-50 text-teal-800 border-teal-200'
-                            : 'bg-slate-50 text-slate-600 border-slate-200'
-                        }`}
+                        className="px-[10px] py-[4px] rounded text-[11px] font-semibold bg-slate-100 text-slate-700"
                       >
                         {skill.name}
                       </span>
@@ -517,21 +591,21 @@ export default function CurrentOpeningsSection({ onOpenApply }) {
               <button
                 type="button"
                 onClick={() => setSelectedJob(null)}
-                className="sqa-focus px-[16px] py-[9px] rounded-xl text-xs font-bold text-slate-700 bg-white border border-slate-200 hover:bg-slate-100 transition cursor-pointer"
+                className="px-[16px] py-[9px] rounded-xl text-xs font-bold text-slate-700 bg-white border border-slate-200 hover:bg-slate-100 transition cursor-pointer"
               >
                 Close
               </button>
               <button
                 type="button"
                 onClick={() => {
-                  const target = `${selectedJob.title} (${selectedJob.job_code})`;
+                  const target = `${selectedJob.title} - ${selectedJob.company_name} (${selectedJob.job_code})`;
                   setSelectedJob(null);
                   if (onOpenApply) onOpenApply(target);
                 }}
-                className="sqa-card-btn sqa-focus py-[9px] px-[20px] max-w-xs bg-gradient-to-r from-teal-600 to-cyan-600 hover:from-teal-700 hover:to-cyan-700"
+                className="py-[9px] px-[20px] rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-bold text-xs transition inline-flex items-center gap-1.5 border-0 cursor-pointer"
               >
                 <span>Apply for this Opening</span>
-                <span className="font-bold">→</span>
+                <span>→</span>
               </button>
             </div>
           </div>

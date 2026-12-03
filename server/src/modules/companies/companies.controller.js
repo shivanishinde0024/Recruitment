@@ -23,6 +23,21 @@ const list = asyncHandler(async (req, res) => {
   return ok(res, result.items, 'Companies retrieved successfully', result.meta);
 });
 
+const listPublic = asyncHandler(async (req, res) => {
+  const result = await companiesService.listPublicCompanies(req.query);
+  return ok(res, result.items, 'Approved companies retrieved successfully', result.meta);
+});
+
+const getPublicById = asyncHandler(async (req, res) => {
+  const company = await companiesService.getPublicCompanyById(req.params.id);
+  return ok(res, company, 'Company profile retrieved successfully');
+});
+
+const uploadLogo = asyncHandler(async (req, res) => {
+  const updated = await companiesService.updateCompanyLogo(req.params.id, req.file, req.user, req);
+  return ok(res, updated, 'Company logo updated successfully');
+});
+
 const getById = asyncHandler(async (req, res) => {
   const company = await companiesService.getCompanyById(req.params.id, req.user);
   return ok(res, company, 'Company details retrieved successfully');
@@ -65,9 +80,12 @@ module.exports = {
   register,
   create,
   list,
+  listPublic,
+  getPublicById,
   getById,
   verify,
   update,
+  uploadLogo,
   addDocument,
   downloadDocument,
   remove

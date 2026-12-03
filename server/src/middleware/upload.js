@@ -26,6 +26,11 @@ const ALLOWED_CONFIG = {
     mimes: ['image/jpeg', 'image/png', 'image/webp'],
     maxMb: 2
   },
+  website: {
+    exts: ['.jpg', '.jpeg', '.png', '.webp'],
+    mimes: ['image/jpeg', 'image/png', 'image/webp'],
+    maxMb: 5
+  },
   bulk: {
     exts: ['.xlsx', '.zip'],
     mimes: [
@@ -84,8 +89,48 @@ const memoryUploader = multer({
   limits: { fileSize: 50 * 1024 * 1024 }
 });
 
+function createCompanyRegisterUploader() {
+  const storage = multer.diskStorage({
+    destination: (req, file, cb) => {
+      const folder = file.fieldname === 'logo' ? 'logos' : 'docs';
+      const yearMonth = dayjs().format('YYYY/MM');
+      const targetDir = path.join(UPLOAD_DIR, folder, yearMonth);
+      try {
+        fs.mkdirSync(targetDir, { recursive: true });
+        cb(null, targetDir);
+      } catch (err) {
+        cb(err);
+      }
+    },
+    filename: (req, file, cb) => {
+      const ext = path.extname(file.originalname).toLowerCase();
+      cb(null, `${uuidv4()}${ext}`);
+    }
+  });
+
+  return multer({
+    storage,
+    limits: {
+      fileSize: Math.max(2, MAX_DOC_MB || 5) * 1024 * 1024
+    },
+    fileFilter: (req, file, cb) => {
+      const ext = path.extname(file.originalname).toLowerCase();
+      const cfg = file.fieldname === 'logo' ? ALLOWED_CONFIG.logo : ALLOWED_CONFIG.doc;
+      if (cfg.exts.includes(ext) && cfg.mimes.includes(file.mimetype)) {
+        return cb(null, true);
+      }
+      if (file.fieldname === 'logo') {
+        return cb(new ApiError(400, 'Company logo must be a PNG, JPG, JPEG, or WEBP image (max 2MB).'));
+      }
+      return cb(new ApiError(400, `Unsupported file format '${ext}' for ${file.fieldname}.`));
+    }
+  });
+}
+
 module.exports = {
   createUploader,
-  memoryUploader
+  createCompanyRegisterUploader,
+  memoryUploader,
+  ALLOWED_CONFIG
 };
 

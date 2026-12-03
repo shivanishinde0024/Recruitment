@@ -6,7 +6,18 @@ import api from '../../services/api';
 import { toast } from 'react-toastify';
 import { ShieldCheck, CheckCircle } from 'lucide-react';
 
-export default function InteractiveLabs() {
+export default function InteractiveLabs({
+  includeUnitEconomics = true,
+  onlyUnitEconomics = false,
+  toolsConfig = null
+} = {}) {
+  const tool1 = toolsConfig?.unit_economics || {};
+  const tool2 = toolsConfig?.ai_prompt_sandbox || {};
+  const tool3 = toolsConfig?.certificate_verifier || {};
+
+  const showTool1 = (includeUnitEconomics || onlyUnitEconomics) && tool1.enabled !== false;
+  const showTool2 = !onlyUnitEconomics && tool2.enabled !== false;
+  const showTool3 = !onlyUnitEconomics && tool3.enabled !== false;
   // --- 1. Tool 1: Unit Economics ---
   const [cac, setCac] = useState(2500);
   const [ltv, setLtv] = useState(10000);
@@ -134,14 +145,17 @@ export default function InteractiveLabs() {
       className="py-8 border-b border-slate-200 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-16"
     >
       {/* TOOL 1: START-UP UNIT ECONOMICS & RUNWAY CALCULATOR */}
+      {showTool1 && (
       <div>
         <div className="text-center max-w-3xl mx-auto mb-10 space-y-2">
-          <span className="text-xs font-bold uppercase tracking-widest text-amber-500">Interactive Lab 1</span>
+          <span className="text-xs font-bold uppercase tracking-widest text-amber-500">
+            {tool1.badge || 'Interactive Lab 1'}
+          </span>
           <h2 className="text-2xl sm:text-3xl font-serif font-black text-slate-900">
-            Start-up Unit Economics &amp; Runway Calculator
+            {tool1.title || 'Start-up Unit Economics & Runway Calculator'}
           </h2>
           <p className="text-xs text-slate-500 font-medium">
-            Model your venture&apos;s CAC, LTV, payback period, and monthly burn runway in real-time.
+            {tool1.subtitle || "Model your venture's CAC, LTV, payback period, and monthly burn runway in real-time."}
           </p>
         </div>
 
@@ -253,16 +267,20 @@ export default function InteractiveLabs() {
           </div>
         </div>
       </div>
+      )}
 
       {/* TOOL 2: APPLIED AI PROMPT ENGINEERING TESTER */}
+      {showTool2 && (
       <div>
         <div className="text-center max-w-3xl mx-auto mb-10 space-y-2">
-          <span className="text-xs font-bold uppercase tracking-widest text-cyan-600">Interactive Lab 2</span>
+          <span className="text-xs font-bold uppercase tracking-widest text-cyan-600">
+            {tool2.badge || 'Interactive Lab 2'}
+          </span>
           <h2 className="text-2xl sm:text-3xl font-serif font-black text-slate-900">
-            Applied AI &amp; Prompt Engineering Sandbox
+            {tool2.title || 'Applied AI & Prompt Engineering Sandbox'}
           </h2>
           <p className="text-xs text-slate-500 font-medium">
-            Preview enterprise-grade prompt framework orchestration taught in SQA&apos;s Applied AI certification.
+            {tool2.subtitle || "Preview enterprise-grade prompt framework orchestration taught in SQA's Applied AI certification."}
           </p>
         </div>
 
@@ -325,16 +343,20 @@ export default function InteractiveLabs() {
           </div>
         </div>
       </div>
+      )}
 
       {/* TOOL 3: DIGITAL CREDENTIAL & SEAL VALIDATOR */}
+      {showTool3 && (
       <div>
         <div className="text-center max-w-3xl mx-auto mb-10 space-y-2">
-          <span className="text-xs font-bold uppercase tracking-widest text-emerald-600">Verifiable Credentials</span>
+          <span className="text-xs font-bold uppercase tracking-widest text-emerald-600">
+            {tool3.badge || 'Verifiable Credentials'}
+          </span>
           <h2 className="text-2xl sm:text-3xl font-serif font-black text-slate-900">
-            Digital Certificate &amp; Seal Authentication
+            {tool3.title || 'Digital Certificate & Seal Authentication'}
           </h2>
           <p className="text-xs text-slate-500 font-medium">
-            Real-time credential lookup stamped with the official Success Quest Academy embossed seal.
+            {tool3.subtitle || 'Real-time credential lookup stamped with the official Success Quest Academy embossed seal.'}
           </p>
         </div>
 
@@ -422,6 +444,7 @@ export default function InteractiveLabs() {
           </div>
         </div>
       </div>
+      )}
     </section>
   );
 }

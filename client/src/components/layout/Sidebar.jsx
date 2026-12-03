@@ -22,6 +22,7 @@ export default function Sidebar({ onNavigate, onClose, isDrawer = false }) {
       { label: 'Master Tables', href: '/admin/masters/skills', icon: '⚙️' },
       { label: 'Reports & Analytics', href: '/admin/reports', icon: '📈' },
       { label: 'Audit Logs', href: '/admin/audit', icon: '📜' },
+      { label: 'Website Management', href: '/admin/website', icon: '🌐' },
       { label: 'Settings', href: '/admin/settings', icon: '🔧' },
       { label: 'Trash Archive', href: '/admin/trash', icon: '🗑️' }
     ],

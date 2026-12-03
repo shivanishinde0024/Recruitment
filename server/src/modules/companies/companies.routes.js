@@ -1,7 +1,7 @@
 const express = require('express');
 const { authenticate, requireRole } = require('../../middleware/auth');
 const validate = require('../../middleware/validate');
-const { createUploader } = require('../../middleware/upload');
+const { createUploader, createCompanyRegisterUploader } = require('../../middleware/upload');
 const {
   companyRegisterSchema,
   companyVerifySchema,
@@ -11,13 +11,17 @@ const companiesController = require('./companies.controller');
 
 const router = express.Router();
 const docUploader = createUploader('doc');
-
-const registerUpload = docUploader.fields([
+const logoUploader = createUploader('logo');
+const registerUpload = createCompanyRegisterUploader().fields([
   { name: 'logo', maxCount: 1 },
   { name: 'gst_doc', maxCount: 1 },
   { name: 'pan_doc', maxCount: 1 },
   { name: 'incorporation_doc', maxCount: 1 }
 ]);
+
+// Public approved companies showcase & profile
+router.get('/public', companiesController.listPublic);
+router.get('/public/:id', companiesController.getPublicById);
 
 // Public company registration endpoint
 router.post('/register', registerUpload, validate(companyRegisterSchema), companiesController.register);
@@ -36,6 +40,9 @@ router.put('/:id', authenticate, validate(companyUpdateSchema), companiesControl
 
 // Verification workflow (Admin & Staff) - Strictly checks remark on reject/need_info/suspend
 router.patch('/:id/verify', authenticate, requireRole('admin', 'staff'), validate(companyVerifySchema), companiesController.verify);
+
+// Upload or update company logo (Admin, Staff, or company owner)
+router.post('/:id/logo', authenticate, logoUploader.single('logo'), companiesController.uploadLogo);
 
 // Upload document attachment
 router.post('/:id/documents', authenticate, docUploader.single('file'), companiesController.addDocument);

@@ -12,12 +12,11 @@ const {
   changePasswordSchema,
   updateProfileSchema
 } = require('./auth.schema');
-const { createUploader } = require('../../middleware/upload');
+const { createCompanyRegisterUploader } = require('../../middleware/upload');
 const { companyRegisterSchema } = require('../companies/companies.schema');
 const companiesController = require('../companies/companies.controller');
 
-const docUploader = createUploader('doc');
-const registerUpload = docUploader.fields([
+const registerUpload = createCompanyRegisterUploader().fields([
   { name: 'logo', maxCount: 1 },
   { name: 'gst_doc', maxCount: 1 },
   { name: 'pan_doc', maxCount: 1 },

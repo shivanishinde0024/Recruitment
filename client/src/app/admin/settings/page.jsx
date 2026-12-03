@@ -113,9 +113,14 @@ export default function AdminSettingsPage() {
             Runtime platform controls, security lockout thresholds, and SMTP mail delivery routing
           </p>
         </div>
-        <Link href="/admin/dashboard" className="btn btn-outline-secondary btn-sm">
-          ← Dashboard
-        </Link>
+        <div className="d-flex gap-2">
+          <Link href="/admin/website" className="btn btn-outline-primary btn-sm">
+            🌐 Website Management
+          </Link>
+          <Link href="/admin/dashboard" className="btn btn-outline-secondary btn-sm">
+            ← Dashboard
+          </Link>
+        </div>
       </div>
 
       {message && <div className="alert alert-success alert-dismissible fade show">{message}</div>}

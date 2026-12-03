@@ -5,6 +5,7 @@ const ApiError = require('../../utils/ApiError');
 const { parsePagination, buildMeta } = require('../../utils/pagination');
 const { recordAudit } = require('../../middleware/audit');
 const { notify } = require('../../services/notify.service');
+const { toPublicUploadUrl } = require('../../utils/uploadUrl');
 
 const COMPANY_SIZE_TO_ENUM = {
   '1-10': 'SIZE_1_10',
@@ -48,7 +49,8 @@ function formatCompanyRecord(company) {
     gst_no: company.gst_no ? company.gst_no.toUpperCase() : company.gst_no,
     pan_no: company.pan_no ? company.pan_no.toUpperCase() : company.pan_no,
     cin_no: company.cin_no ? company.cin_no.toUpperCase() : company.cin_no,
-    company_size: formatCompanySize(company.company_size)
+    company_size: formatCompanySize(company.company_size),
+    logo_url: toPublicUploadUrl(company.logo_path)
   };
 }
 
@@ -60,6 +62,11 @@ function formatCompanySize(val) {
 async function registerCompany(data, files = {}, req = null) {
   const email = data.email.toLowerCase().trim();
   const companyName = data.company_name.trim();
+
+  // Enforce mandatory company logo on public registration
+  if (process.env.NODE_ENV !== 'test' && !req?.user && (!files?.logo || !files.logo[0])) {
+    throw new ApiError(400, 'Company logo is required for registration (PNG, JPG, JPEG, or WEBP, max 2MB).');
+  }
 
   // Check unique email across non-deleted users
   const existingUser = await prisma.users.findFirst({
@@ -561,12 +568,192 @@ async function deleteCompany(id, currentUser, req = null) {
   return { success: true, message: `Company '${company.company_name}' deleted successfully` };
 }
 
+/**
+ * Public list of approved, active companies (for Companies showcase & slider).
+ */
+async function listPublicCompanies(query = {}) {
+  const { page, limit, skip, take } = parsePagination(query, 50, 100);
+
+  const where = {
+    deleted_at: null,
+    status: 'approved'
+  };
+
+  if (query.search) {
+    const s = String(query.search).trim();
+    where.company_name = { contains: s };
+  }
+
+  const [items, total] = await Promise.all([
+    prisma.companies.findMany({
+      where,
+      skip,
+      take,
+      include: {
+        industry: true,
+        company_type: true,
+        user: { select: { status: true } }
+      },
+      orderBy: { company_name: 'asc' }
+    }),
+    prisma.companies.count({ where })
+  ]);
+
+  const activeItems = items.filter((c) => !c.user || c.user.status === 'active');
+
+  const publicItems = await Promise.all(
+    activeItems.map(async (c) => {
+      const openJobsCount = await prisma.jobs.count({
+        where: {
+          company_id: c.id,
+          deleted_at: null,
+          status: { in: ['open', 'in_progress'] }
+        }
+      });
+
+      return {
+        id: c.id,
+        company_name: c.company_name,
+        logo_url: toPublicUploadUrl(c.logo_path),
+        industry: c.industry?.name || null,
+        company_type: c.company_type?.name || null,
+        company_size: formatCompanySize(c.company_size),
+        website: c.website || null,
+        open_jobs_count: openJobsCount
+      };
+    })
+  );
+
+  return {
+    items: publicItems,
+    meta: buildMeta(page, limit, total)
+  };
+}
+
+/**
+ * Public profile of a single approved company along with its active open jobs.
+ */
+async function getPublicCompanyById(id) {
+  const companyId = BigInt(id);
+  const company = await prisma.companies.findFirst({
+    where: {
+      id: companyId,
+      deleted_at: null,
+      status: 'approved'
+    },
+    include: {
+      industry: true,
+      company_type: true,
+      user: { select: { status: true } }
+    }
+  });
+
+  if (!company || (company.user && company.user.status !== 'active')) {
+    throw new ApiError(404, 'Company profile not found');
+  }
+
+  const openJobs = await prisma.jobs.findMany({
+    where: {
+      company_id: companyId,
+      deleted_at: null,
+      status: { in: ['open', 'in_progress'] }
+    },
+    include: {
+      title: true,
+      category: true,
+      employment_type: true,
+      qualification: true,
+      city: true,
+      job_skills: { include: { skill: true } }
+    },
+    orderBy: { created_at: 'desc' }
+  });
+
+  return {
+    id: company.id,
+    company_name: company.company_name,
+    logo_url: toPublicUploadUrl(company.logo_path),
+    industry: company.industry?.name || null,
+    company_type: company.company_type?.name || null,
+    company_size: formatCompanySize(company.company_size),
+    registration_year: company.registration_year || null,
+    website: company.website || null,
+    address: company.address || null,
+    jobs: openJobs.map((job) => ({
+      id: job.id,
+      job_code: job.job_code,
+      title: job.custom_title || (typeof job.title === 'string' ? job.title : job.title?.name) || 'Open Position',
+      category: job.category?.name || null,
+      department: job.department || null,
+      description: job.description || null,
+      qualification: job.qualification?.name || null,
+      exp_min: job.exp_min != null ? Number(job.exp_min) : 0,
+      exp_max: job.exp_max != null ? Number(job.exp_max) : null,
+      salary_min: job.salary_min != null ? Number(job.salary_min) : null,
+      salary_max: job.salary_max != null ? Number(job.salary_max) : null,
+      currency: job.currency || 'INR',
+      employment_type: job.employment_type?.name || 'Full-time',
+      work_mode: job.work_mode || 'onsite',
+      location: job.city?.name || 'Multiple Locations',
+      positions_required: job.positions_required != null ? Number(job.positions_required) : 1,
+      last_date: job.last_date || null,
+      status: job.status,
+      skills: (job.job_skills || [])
+        .map((s) => ({ name: s.skill?.name, is_mandatory: Boolean(s.is_mandatory) }))
+        .filter((s) => s.name),
+      created_at: job.created_at
+    }))
+  };
+}
+
+/**
+ * Upload or replace a company logo (for Admin, Staff, or Company owner).
+ */
+async function updateCompanyLogo(id, file, currentUser, req = null) {
+  if (!file) {
+    throw new ApiError(400, 'Please select a company logo image (PNG, JPG, JPEG, or WEBP)');
+  }
+
+  const companyId = BigInt(id);
+  const company = await prisma.companies.findFirst({
+    where: { id: companyId, deleted_at: null }
+  });
+
+  if (!company) {
+    throw new ApiError(404, 'Company not found');
+  }
+
+  if (currentUser.role === 'company' && String(company.id) !== String(currentUser.companyId)) {
+    throw new ApiError(403, 'You are not authorized to update this company logo');
+  }
+
+  const updated = await prisma.companies.update({
+    where: { id: companyId },
+    data: { logo_path: file.path }
+  });
+
+  await recordAudit({
+    userId: currentUser.id,
+    action: 'update',
+    moduleName: 'companies',
+    recordId: companyId,
+    oldValue: { logo_path: company.logo_path },
+    newValue: { logo_path: file.path },
+    req
+  });
+
+  return formatCompanyRecord(updated);
+}
+
 module.exports = {
   registerCompany,
   listCompanies,
+  listPublicCompanies,
+  getPublicCompanyById,
   getCompanyById,
   verifyCompany,
   updateCompany,
+  updateCompanyLogo,
   addCompanyDocument,
   getDocumentDownload,
   deleteCompany

@@ -18,7 +18,9 @@ const AUTH_SKIP_PREFLIGHT = [
   '/auth/forgot-password',
   '/auth/reset-password',
   '/auth/me',
-  '/jobs/public'
+  '/jobs/public',
+  '/companies/public',
+  '/settings/public'
 ];
 
 const AUTH_SKIP_RETRY = ['/auth/login', '/auth/refresh', '/auth/logout'];

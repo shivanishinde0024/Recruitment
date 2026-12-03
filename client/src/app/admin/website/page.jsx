@@ -1,0 +1,1467 @@
+'use client';
+
+import React, { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
+import api from '../../../services/api';
+import { toast } from 'react-toastify';
+import StatusBadge from '../../../components/ui/StatusBadge';
+
+const TABS = [
+  { id: 'slider', label: 'Hero Slider', icon: '🖼️' },
+  { id: 'about', label: 'About Us', icon: 'ℹ️' },
+  { id: 'companies', label: 'Companies & Logos', icon: '🏢' },
+  { id: 'contact', label: 'Contact Info', icon: '📞' },
+  { id: 'tools', label: 'Tools', icon: '🛠️' },
+  { id: 'sections', label: 'Landing Sections', icon: '🧩' }
+];
+
+const EMPTY_SLIDE = {
+  id: '',
+  heading: '',
+  subheading: '',
+  image_url: '',
+  primary_btn_text: 'Explore Jobs',
+  primary_btn_url: '/jobs',
+  secondary_btn_text: '',
+  secondary_btn_url: '',
+  is_active: true,
+  display_order: 1
+};
+
+function safeJson(raw, fallback) {
+  if (!raw) return fallback;
+  if (typeof raw !== 'string') return raw;
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return fallback;
+  }
+}
+
+export default function AdminWebsiteManagementPage() {
+  const [activeTab, setActiveTab] = useState('slider');
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+
+  // A. Slides State
+  const [slides, setSlides] = useState([]);
+  const [editingSlide, setEditingSlide] = useState(null);
+  const [previewSlide, setPreviewSlide] = useState(null);
+  const [deleteSlideTarget, setDeleteSlideTarget] = useState(null);
+  const [uploadingImage, setUploadingImage] = useState(false);
+
+  // B. About Us State
+  const [about, setAbout] = useState({
+    heading: '',
+    intro: '',
+    image_url: '',
+    mission: '',
+    vision: '',
+    objectivesText: '',
+    whyChooseUsText: ''
+  });
+
+  // C. Companies State
+  const [companies, setCompanies] = useState([]);
+  const [loadingCompanies, setLoadingCompanies] = useState(false);
+  const [uploadingLogoId, setUploadingLogoId] = useState(null);
+
+  // D. Contact State
+  const [contact, setContact] = useState({
+    org_name: '',
+    email: '',
+    phone: '',
+    alt_phone: '',
+    address: '',
+    maps_url: '',
+    website_url: '',
+    working_hours: '',
+    description: '',
+    linkedin: '',
+    twitter: '',
+    instagram: '',
+    facebook: ''
+  });
+
+  // E. Section Visibility State
+  const [sections, setSections] = useState({
+    hero_slider: true,
+    current_openings: true,
+    companies_showcase: true,
+    about_preview: true,
+    courses_section: true,
+    tools_section: true
+  });
+
+  // F. Tools Management State
+  const [toolsConfig, setToolsConfig] = useState({
+    unit_economics: {
+      enabled: true,
+      badge: 'Interactive Lab 1',
+      title: 'Start-up Unit Economics & Runway Calculator',
+      subtitle: "Model your venture's CAC, LTV, payback period, and monthly burn runway in real-time."
+    },
+    ai_prompt_sandbox: {
+      enabled: true,
+      badge: 'Interactive Lab 2',
+      title: 'Applied AI & Prompt Engineering Sandbox',
+      subtitle: "Preview enterprise-grade prompt framework orchestration taught in SQA's Applied AI certification."
+    },
+    certificate_verifier: {
+      enabled: true,
+      badge: 'Verifiable Credentials',
+      title: 'Digital Certificate & Seal Authentication',
+      subtitle: 'Real-time credential lookup stamped with the official Success Quest Academy embossed seal.',
+      default_code: 'SQA-2026-AI01'
+    }
+  });
+
+  const loadSettings = useCallback(async () => {
+    setLoading(true);
+    try {
+      const res = await api.get('/settings');
+      if (res.data?.success && res.data.data) {
+        const s = res.data.data;
+        const parsedSlides = safeJson(s.website_slides, []);
+        setSlides(
+          (Array.isArray(parsedSlides) ? parsedSlides : []).sort(
+            (a, b) => Number(a.display_order || 0) - Number(b.display_order || 0)
+          )
+        );
+
+        const objs = safeJson(s.about_objectives, []);
+        const why = safeJson(s.about_why_choose_us, []);
+        setAbout({
+          heading: s.about_heading || '',
+          intro: s.about_intro || '',
+          image_url: s.about_image_url || '',
+          mission: s.about_mission || '',
+          vision: s.about_vision || '',
+          objectivesText: Array.isArray(objs) ? objs.join('\n') : '',
+          whyChooseUsText: Array.isArray(why) ? why.join('\n') : ''
+        });
+
+        const socials = safeJson(s.contact_social_links, {});
+        setContact({
+          org_name: s.contact_org_name || '',
+          email: s.contact_email || '',
+          phone: s.contact_phone || '',
+          alt_phone: s.contact_alt_phone || '',
+          address: s.contact_address || '',
+          maps_url: s.contact_maps_url || '',
+          website_url: s.contact_website_url || '',
+          working_hours: s.contact_working_hours || '',
+          description: s.contact_description || '',
+          linkedin: socials.linkedin || '',
+          twitter: socials.twitter || '',
+          instagram: socials.instagram || '',
+          facebook: socials.facebook || ''
+        });
+
+        const sec = safeJson(s.section_visibility, {});
+        setSections({
+          hero_slider: sec.hero_slider !== false,
+          current_openings: sec.current_openings !== false,
+          companies_showcase: sec.companies_showcase !== false,
+          about_preview: sec.about_preview !== false,
+          courses_section: sec.courses_section !== false,
+          tools_section: sec.tools_section !== false
+        });
+
+        const parsedTools = safeJson(s.tools_config, null);
+        if (parsedTools && typeof parsedTools === 'object') {
+          setToolsConfig((prev) => ({
+            unit_economics: { ...prev.unit_economics, ...(parsedTools.unit_economics || {}) },
+            ai_prompt_sandbox: { ...prev.ai_prompt_sandbox, ...(parsedTools.ai_prompt_sandbox || {}) },
+            certificate_verifier: { ...prev.certificate_verifier, ...(parsedTools.certificate_verifier || {}) }
+          }));
+        }
+      }
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to load website settings');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  const loadCompanies = useCallback(async () => {
+    setLoadingCompanies(true);
+    try {
+      const res = await api.get('/companies?limit=100');
+      if (res.data?.success) {
+        setCompanies(res.data.data || []);
+      }
+    } catch (err) {
+      console.error('Failed to load companies:', err);
+    } finally {
+      setLoadingCompanies(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadSettings();
+    loadCompanies();
+  }, [loadSettings, loadCompanies]);
+
+  const persistSettings = async (payload, successText) => {
+    setSaving(true);
+    try {
+      const res = await api.put('/settings', payload);
+      if (res.data?.success) {
+        toast.success(successText);
+      }
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to save changes');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleImageUpload = async (file, onSuccessUrl) => {
+    if (!file) return;
+    setUploadingImage(true);
+    try {
+      const fd = new FormData();
+      fd.append('image', file);
+      const res = await api.post('/settings/upload-image', fd, {
+        headers: { 'Content-Type': 'multipart/form-data' }
+      });
+      if (res.data?.success && res.data.data?.url) {
+        onSuccessUrl(res.data.data.url);
+        toast.success('Image uploaded successfully');
+      }
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Image upload failed');
+    } finally {
+      setUploadingImage(false);
+    }
+  };
+
+  // --- Slide Helpers ---
+  const openNewSlide = () => {
+    setEditingSlide({
+      ...EMPTY_SLIDE,
+      id: `slide-${Date.now()}`,
+      display_order: slides.length + 1
+    });
+  };
+
+  const handleSaveSlideForm = async (e) => {
+    e.preventDefault();
+    if (!editingSlide.heading?.trim() || !editingSlide.image_url?.trim()) {
+      toast.warning('Slide heading and banner image are required.');
+      return;
+    }
+
+    const exists = slides.some((s) => s.id === editingSlide.id);
+    const updated = exists
+      ? slides.map((s) => (s.id === editingSlide.id ? editingSlide : s))
+      : [...slides, editingSlide];
+
+    const sorted = [...updated].sort(
+      (a, b) => Number(a.display_order || 0) - Number(b.display_order || 0)
+    );
+    setSlides(sorted);
+    setEditingSlide(null);
+    await persistSettings({ website_slides: JSON.stringify(sorted) }, 'Hero slides updated!');
+  };
+
+  const handleToggleSlideActive = async (slideId) => {
+    const updated = slides.map((s) =>
+      s.id === slideId ? { ...s, is_active: s.is_active === false } : s
+    );
+    setSlides(updated);
+    await persistSettings({ website_slides: JSON.stringify(updated) }, 'Slide status updated!');
+  };
+
+  const handleMoveSlide = async (idx, dir) => {
+    const targetIdx = idx + dir;
+    if (targetIdx < 0 || targetIdx >= slides.length) return;
+    const copy = [...slides];
+    const [moved] = copy.splice(idx, 1);
+    copy.splice(targetIdx, 0, moved);
+    const reindexed = copy.map((s, i) => ({ ...s, display_order: i + 1 }));
+    setSlides(reindexed);
+    await persistSettings({ website_slides: JSON.stringify(reindexed) }, 'Slide order updated!');
+  };
+
+  const handleConfirmDeleteSlide = async () => {
+    if (!deleteSlideTarget) return;
+    const remaining = slides
+      .filter((s) => s.id !== deleteSlideTarget.id)
+      .map((s, i) => ({ ...s, display_order: i + 1 }));
+    setSlides(remaining);
+    setDeleteSlideTarget(null);
+    await persistSettings({ website_slides: JSON.stringify(remaining) }, 'Slide deleted!');
+  };
+
+  // --- Company Helpers ---
+  const handleCompanyLogoUpdate = async (companyId, file) => {
+    if (!file) return;
+    setUploadingLogoId(companyId);
+    try {
+      const fd = new FormData();
+      fd.append('logo', file);
+      const res = await api.post(`/companies/${companyId}/logo`, fd, {
+        headers: { 'Content-Type': 'multipart/form-data' }
+      });
+      if (res.data?.success) {
+        toast.success('Company logo updated!');
+        loadCompanies();
+      }
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to update company logo');
+    } finally {
+      setUploadingLogoId(null);
+    }
+  };
+
+  const handleCompanyVerifyAction = async (company, action) => {
+    let remark = '';
+    if (['reject', 'suspend'].includes(action)) {
+      remark = window.prompt(`Enter reason to ${action} ${company.company_name}:`) || '';
+      if (!remark.trim()) return;
+    }
+    try {
+      const res = await api.patch(`/companies/${company.id}/verify`, { action, remark });
+      if (res.data?.success) {
+        toast.success(`Company status updated!`);
+        loadCompanies();
+      }
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Action failed');
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="text-center py-5">
+        <div className="spinner-border text-primary" role="status" />
+        <div className="text-muted small mt-2">Loading Website Management...</div>
+      </div>
+    );
+  }
+
+  const activeSlidesCount = slides.filter((s) => s.is_active !== false).length;
+  const approvedCompaniesCount = companies.filter((c) => c.status === 'approved').length;
+  const activeSectionsCount = Object.values(sections).filter(Boolean).length;
+
+  return (
+    <div
+      className="container-fluid p-3 p-md-4 rounded-4"
+      style={{
+        background: 'linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%)',
+        border: '1px solid #e2e8f0',
+        minHeight: 'calc(100vh - 110px)'
+      }}
+    >
+      {/* Top Header Card */}
+      <div className="card border-0 shadow-sm rounded-4 mb-4 overflow-hidden">
+        <div
+          className="p-4"
+          style={{
+            background: 'linear-gradient(135deg, #ffffff 0%, #f0fdfa 100%)',
+            borderBottom: '1px solid #e2e8f0'
+          }}
+        >
+          <div className="d-flex justify-content-between align-items-start flex-wrap gap-3">
+            <div className="d-flex align-items-start gap-3">
+              <div
+                className="rounded-3 d-flex align-items-center justify-content-center flex-shrink-0 shadow-sm"
+                style={{
+                  width: '48px',
+                  height: '48px',
+                  backgroundColor: '#0f766e',
+                  color: '#ffffff',
+                  fontSize: '1.35rem'
+                }}
+              >
+                🌐
+              </div>
+              <div>
+                <h1 className="h4 fw-bold mb-1 text-dark">Website Management</h1>
+                <p className="text-muted small mb-2">
+                  Centralized control for your public landing page slider, About Us, partner logos, contact info, and section visibility
+                </p>
+                <div className="d-flex flex-wrap gap-2">
+                  <span className="badge bg-white text-dark border fw-semibold px-2.5 py-1">
+                    🖼️ {activeSlidesCount} Active {activeSlidesCount === 1 ? 'Slide' : 'Slides'}
+                  </span>
+                  <span className="badge bg-white text-dark border fw-semibold px-2.5 py-1">
+                    🏢 {approvedCompaniesCount} Approved {approvedCompaniesCount === 1 ? 'Company' : 'Companies'}
+                  </span>
+                  <span className="badge bg-white text-dark border fw-semibold px-2.5 py-1">
+                    🧩 {activeSectionsCount}/6 Sections Visible
+                  </span>
+                </div>
+              </div>
+            </div>
+            <div className="d-flex gap-2">
+              <Link href="/" target="_blank" className="btn btn-primary btn-sm px-3 fw-semibold">
+                ↗ View Public Site
+              </Link>
+              <Link href="/admin/settings" className="btn btn-outline-secondary btn-sm px-3 fw-semibold">
+                ⚙ System Settings
+              </Link>
+            </div>
+          </div>
+        </div>
+
+        {/* Sub-section Tabs inside Header Card */}
+        <div className="px-3 py-2 bg-white">
+          <ul className="nav nav-pills flex-wrap gap-1.5 mb-0">
+            {TABS.map((t) => (
+              <li className="nav-item" key={t.id}>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab(t.id)}
+                  className={`nav-link btn-sm fw-semibold d-flex align-items-center gap-1.5 px-3 py-2 rounded-3 ${
+                    activeTab === t.id ? 'active shadow-sm' : 'text-secondary bg-light border'
+                  }`}
+                >
+                  <span>{t.icon}</span>
+                  <span>{t.label}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+
+      {/* TAB A: HERO SLIDER MANAGEMENT */}
+      {activeTab === 'slider' && (
+        <div className="card shadow-sm border-0 p-4">
+          <div className="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+            <div>
+              <h5 className="fw-bold mb-0">Landing Page Hero Slider</h5>
+              <span className="text-muted small">
+                Configure active banners, headings, CTA links, and display order.
+              </span>
+            </div>
+            <button type="button" className="btn btn-primary btn-sm" onClick={openNewSlide}>
+              + Add New Slide
+            </button>
+          </div>
+
+          {slides.length === 0 ? (
+            <div className="text-center py-5 border rounded bg-light text-muted small">
+              No slides configured yet. Click &ldquo;+ Add New Slide&rdquo; to create your first banner.
+            </div>
+          ) : (
+            <div className="d-flex flex-column gap-3">
+              {slides.map((slide, idx) => (
+                <div
+                  key={slide.id || idx}
+                  className="border rounded p-3 bg-white d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3"
+                >
+                  <div className="d-flex align-items-center gap-3 min-w-0">
+                    <img
+                      src={slide.image_url}
+                      alt={slide.heading}
+                      className="rounded border flex-shrink-0"
+                      style={{ width: '110px', height: '64px', objectFit: 'cover' }}
+                    />
+                    <div className="min-w-0">
+                      <div className="d-flex align-items-center gap-2 mb-1 flex-wrap">
+                        <span className="badge bg-secondary">Order #{slide.display_order || idx + 1}</span>
+                        <span
+                          className={`badge ${
+                            slide.is_active !== false ? 'bg-success' : 'bg-warning text-dark'
+                          }`}
+                        >
+                          {slide.is_active !== false ? 'Active' : 'Inactive'}
+                        </span>
+                      </div>
+                      <div className="fw-bold text-dark text-truncate">{slide.heading}</div>
+                      <div className="text-muted small text-truncate" style={{ maxWidth: '480px' }}>
+                        {slide.subheading}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="d-flex flex-wrap gap-1 flex-shrink-0">
+                    <button
+                      type="button"
+                      className="btn btn-sm btn-outline-secondary"
+                      disabled={idx === 0 || saving}
+                      onClick={() => handleMoveSlide(idx, -1)}
+                      title="Move Up"
+                    >
+                      ↑
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-sm btn-outline-secondary"
+                      disabled={idx === slides.length - 1 || saving}
+                      onClick={() => handleMoveSlide(idx, 1)}
+                      title="Move Down"
+                    >
+                      ↓
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-sm btn-outline-info text-dark"
+                      onClick={() => setPreviewSlide(slide)}
+                    >
+                      👁 Preview
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-sm btn-outline-primary"
+                      onClick={() => setEditingSlide({ ...slide })}
+                    >
+                      ✏ Edit
+                    </button>
+                    <button
+                      type="button"
+                      className={`btn btn-sm ${
+                        slide.is_active !== false ? 'btn-outline-warning text-dark' : 'btn-outline-success'
+                      }`}
+                      onClick={() => handleToggleSlideActive(slide.id)}
+                      disabled={saving}
+                    >
+                      {slide.is_active !== false ? 'Deactivate' : 'Activate'}
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-sm btn-outline-danger"
+                      onClick={() => setDeleteSlideTarget(slide)}
+                    >
+                      🗑 Delete
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* TAB B: ABOUT US MANAGEMENT */}
+      {activeTab === 'about' && (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            const objectives = about.objectivesText
+              .split('\n')
+              .map((l) => l.trim())
+              .filter(Boolean);
+            const whyChoose = about.whyChooseUsText
+              .split('\n')
+              .map((l) => l.trim())
+              .filter(Boolean);
+            persistSettings(
+              {
+                about_heading: about.heading,
+                about_intro: about.intro,
+                about_image_url: about.image_url,
+                about_mission: about.mission,
+                about_vision: about.vision,
+                about_objectives: JSON.stringify(objectives),
+                about_why_choose_us: JSON.stringify(whyChoose)
+              },
+              'About Us content saved!'
+            );
+          }}
+        >
+          <div className="row g-4">
+            {/* Left Column: Visual Image Card */}
+            <div className="col-lg-4">
+              <div className="card shadow-sm border-0 rounded-4 p-4 h-100">
+                <h6 className="fw-bold text-dark mb-1">About Us Feature Image</h6>
+                <p className="text-muted extra-small mb-3">
+                  Displayed on the left column of the public About Us page and Home preview.
+                </p>
+                <div
+                  className="rounded-3 border bg-light overflow-hidden mb-3 d-flex align-items-center justify-content-center"
+                  style={{ height: '210px' }}
+                >
+                  {about.image_url ? (
+                    <img
+                      src={about.image_url}
+                      alt="About Preview"
+                      style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                    />
+                  ) : (
+                    <span className="text-muted small">No image selected</span>
+                  )}
+                </div>
+                <div className="mb-3">
+                  <label className="form-label small fw-semibold">Upload New Image</label>
+                  <input
+                    type="file"
+                    className="form-control form-control-sm"
+                    accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp"
+                    disabled={uploadingImage}
+                    onChange={(e) =>
+                      handleImageUpload(e.target.files?.[0], (url) =>
+                        setAbout((p) => ({ ...p, image_url: url }))
+                      )
+                    }
+                  />
+                </div>
+                <div>
+                  <label className="form-label small fw-semibold">Image URL</label>
+                  <input
+                    type="text"
+                    className="form-control form-control-sm"
+                    value={about.image_url}
+                    onChange={(e) => setAbout((p) => ({ ...p, image_url: e.target.value }))}
+                    placeholder="/uploads/website/... or https://..."
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Right Column: Content Fields */}
+            <div className="col-lg-8">
+              <div className="card shadow-sm border-0 rounded-4 p-4">
+                <h6 className="fw-bold text-dark mb-3">Story, Mission, Vision &amp; Highlights</h6>
+                <div className="row g-3">
+                  <div className="col-12">
+                    <label className="form-label small fw-semibold">Main Heading *</label>
+                    <input
+                      type="text"
+                      className="form-control"
+                      required
+                      value={about.heading}
+                      onChange={(e) => setAbout((p) => ({ ...p, heading: e.target.value }))}
+                    />
+                  </div>
+                  <div className="col-12">
+                    <label className="form-label small fw-semibold">Organization Introduction *</label>
+                    <textarea
+                      rows={3}
+                      className="form-control"
+                      required
+                      value={about.intro}
+                      onChange={(e) => setAbout((p) => ({ ...p, intro: e.target.value }))}
+                    />
+                  </div>
+                  <div className="col-md-6">
+                    <label className="form-label small fw-semibold">Our Mission *</label>
+                    <textarea
+                      rows={3}
+                      className="form-control"
+                      required
+                      value={about.mission}
+                      onChange={(e) => setAbout((p) => ({ ...p, mission: e.target.value }))}
+                    />
+                  </div>
+                  <div className="col-md-6">
+                    <label className="form-label small fw-semibold">Our Vision *</label>
+                    <textarea
+                      rows={3}
+                      className="form-control"
+                      required
+                      value={about.vision}
+                      onChange={(e) => setAbout((p) => ({ ...p, vision: e.target.value }))}
+                    />
+                  </div>
+                  <div className="col-md-6">
+                    <label className="form-label small fw-semibold">Our Objectives (One per line)</label>
+                    <textarea
+                      rows={4}
+                      className="form-control"
+                      value={about.objectivesText}
+                      onChange={(e) => setAbout((p) => ({ ...p, objectivesText: e.target.value }))}
+                    />
+                  </div>
+                  <div className="col-md-6">
+                    <label className="form-label small fw-semibold">Why Choose Us (One per line)</label>
+                    <textarea
+                      rows={4}
+                      className="form-control"
+                      value={about.whyChooseUsText}
+                      onChange={(e) => setAbout((p) => ({ ...p, whyChooseUsText: e.target.value }))}
+                    />
+                  </div>
+                </div>
+                <div className="mt-4 pt-3 border-top text-end">
+                  <button type="submit" className="btn btn-primary px-4 fw-semibold" disabled={saving}>
+                    {saving ? 'Saving...' : 'Save About Us Content'}
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </form>
+      )}
+
+      {/* TAB C: COMPANY & LOGO MANAGEMENT */}
+      {activeTab === 'companies' && (
+        <div className="card shadow-sm border-0 p-4">
+          <div className="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+            <div>
+              <h5 className="fw-bold mb-0">Registered Companies &amp; Logos</h5>
+              <span className="text-muted small">
+                Manage company approvals, status, and upload missing logos for public showcase &amp; jobs.
+              </span>
+            </div>
+            <Link href="/admin/companies" className="btn btn-outline-primary btn-sm">
+              Open Full Company Console →
+            </Link>
+          </div>
+
+          {loadingCompanies ? (
+            <div className="text-center py-4 text-muted small">Loading companies...</div>
+          ) : (
+            <div className="table-responsive">
+              <table className="table table-hover align-middle mb-0">
+                <thead className="table-light small text-uppercase text-muted">
+                  <tr>
+                    <th>Logo</th>
+                    <th>Company</th>
+                    <th>Status</th>
+                    <th className="text-end">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {companies.map((c) => (
+                    <tr key={c.id}>
+                      <td style={{ width: '72px' }}>
+                        <div
+                          className="rounded border bg-light d-flex align-items-center justify-content-center overflow-hidden"
+                          style={{ width: '48px', height: '48px' }}
+                        >
+                          {c.logo_url ? (
+                            <img
+                              src={c.logo_url}
+                              alt={c.company_name}
+                              style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }}
+                            />
+                          ) : (
+                            <span className="text-muted small">N/A</span>
+                          )}
+                        </div>
+                      </td>
+                      <td>
+                        <div className="fw-bold text-dark">{c.company_name}</div>
+                        <div className="text-muted small">{c.contact_email}</div>
+                      </td>
+                      <td>
+                        <StatusBadge status={c.status} />
+                      </td>
+                      <td className="text-end">
+                        <div className="d-flex justify-content-end gap-1 flex-wrap">
+                          <label
+                            className="btn btn-sm btn-outline-secondary mb-0"
+                            style={{ cursor: 'pointer' }}
+                          >
+                            {uploadingLogoId === c.id ? 'Uploading...' : c.logo_url ? 'Change Logo' : 'Upload Logo'}
+                            <input
+                              type="file"
+                              className="d-none"
+                              accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp"
+                              onChange={(e) => handleCompanyLogoUpdate(c.id, e.target.files?.[0])}
+                            />
+                          </label>
+                          {c.status !== 'approved' && (
+                            <button
+                              type="button"
+                              className="btn btn-sm btn-outline-success"
+                              onClick={() => handleCompanyVerifyAction(c, 'approve')}
+                            >
+                              Approve
+                            </button>
+                          )}
+                          {c.status === 'approved' && (
+                            <button
+                              type="button"
+                              className="btn btn-sm btn-outline-warning text-dark"
+                              onClick={() => handleCompanyVerifyAction(c, 'suspend')}
+                            >
+                              Deactivate
+                            </button>
+                          )}
+                          <Link
+                            href={`/admin/companies/${c.id}`}
+                            className="btn btn-sm btn-outline-primary"
+                          >
+                            Manage
+                          </Link>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* TAB D: CONTACT INFORMATION MANAGEMENT */}
+      {activeTab === 'contact' && (
+        <form
+          className="space-y-4"
+          onSubmit={(e) => {
+            e.preventDefault();
+            persistSettings(
+              {
+                contact_org_name: contact.org_name,
+                contact_email: contact.email,
+                contact_phone: contact.phone,
+                contact_alt_phone: contact.alt_phone,
+                contact_address: contact.address,
+                contact_maps_url: contact.maps_url,
+                contact_website_url: contact.website_url,
+                contact_working_hours: contact.working_hours,
+                contact_description: contact.description,
+                contact_social_links: JSON.stringify({
+                  linkedin: contact.linkedin,
+                  twitter: contact.twitter,
+                  instagram: contact.instagram,
+                  facebook: contact.facebook
+                })
+              },
+              'Contact information saved!'
+            );
+          }}
+        >
+          <div className="row g-4">
+            {/* Group 1: Organization & Support Channels */}
+            <div className="col-lg-6">
+              <div className="card shadow-sm border-0 rounded-4 p-4 h-100">
+                <div className="d-flex align-items-center gap-2 mb-3 pb-2 border-bottom">
+                  <span className="badge bg-primary-subtle text-primary p-2 rounded-3">📞</span>
+                  <div>
+                    <h6 className="fw-bold mb-0 text-dark">Organization &amp; Support Channels</h6>
+                    <span className="text-muted extra-small">Shown in the Contact page and public website footer</span>
+                  </div>
+                </div>
+                <div className="row g-3">
+                  <div className="col-12">
+                    <label className="form-label small fw-semibold">Organization Name *</label>
+                    <input
+                      type="text"
+                      className="form-control"
+                      required
+                      value={contact.org_name}
+                      onChange={(e) => setContact((p) => ({ ...p, org_name: e.target.value }))}
+                    />
+                  </div>
+                  <div className="col-12">
+                    <label className="form-label small fw-semibold">Contact Email *</label>
+                    <div className="input-group">
+                      <span className="input-group-text bg-light">✉️</span>
+                      <input
+                        type="email"
+                        className="form-control"
+                        required
+                        value={contact.email}
+                        onChange={(e) => setContact((p) => ({ ...p, email: e.target.value }))}
+                      />
+                    </div>
+                  </div>
+                  <div className="col-sm-6">
+                    <label className="form-label small fw-semibold">Primary Phone *</label>
+                    <input
+                      type="text"
+                      className="form-control"
+                      required
+                      value={contact.phone}
+                      onChange={(e) => setContact((p) => ({ ...p, phone: e.target.value }))}
+                    />
+                  </div>
+                  <div className="col-sm-6">
+                    <label className="form-label small fw-semibold">Alternate Phone</label>
+                    <input
+                      type="text"
+                      className="form-control"
+                      value={contact.alt_phone}
+                      onChange={(e) => setContact((p) => ({ ...p, alt_phone: e.target.value }))}
+                    />
+                  </div>
+                  <div className="col-12">
+                    <label className="form-label small fw-semibold">Working Hours</label>
+                    <input
+                      type="text"
+                      className="form-control"
+                      value={contact.working_hours}
+                      onChange={(e) => setContact((p) => ({ ...p, working_hours: e.target.value }))}
+                      placeholder="e.g. Mon - Sat: 9:30 AM - 6:30 PM IST"
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Group 2: Location, Web & Description */}
+            <div className="col-lg-6">
+              <div className="card shadow-sm border-0 rounded-4 p-4 h-100">
+                <div className="d-flex align-items-center gap-2 mb-3 pb-2 border-bottom">
+                  <span className="badge bg-success-subtle text-success p-2 rounded-3">📍</span>
+                  <div>
+                    <h6 className="fw-bold mb-0 text-dark">Location &amp; Web Presence</h6>
+                    <span className="text-muted extra-small">Physical address, website URL, and Google Maps embed</span>
+                  </div>
+                </div>
+                <div className="row g-3">
+                  <div className="col-12">
+                    <label className="form-label small fw-semibold">Office Address *</label>
+                    <input
+                      type="text"
+                      className="form-control"
+                      required
+                      value={contact.address}
+                      onChange={(e) => setContact((p) => ({ ...p, address: e.target.value }))}
+                    />
+                  </div>
+                  <div className="col-12">
+                    <label className="form-label small fw-semibold">Website URL</label>
+                    <input
+                      type="url"
+                      className="form-control"
+                      value={contact.website_url}
+                      onChange={(e) => setContact((p) => ({ ...p, website_url: e.target.value }))}
+                    />
+                  </div>
+                  <div className="col-12">
+                    <label className="form-label small fw-semibold">Google Maps Embed URL</label>
+                    <input
+                      type="url"
+                      className="form-control"
+                      placeholder="https://www.google.com/maps/embed?pb=..."
+                      value={contact.maps_url}
+                      onChange={(e) => setContact((p) => ({ ...p, maps_url: e.target.value }))}
+                    />
+                  </div>
+                  <div className="col-12">
+                    <label className="form-label small fw-semibold">Contact Page Description</label>
+                    <textarea
+                      rows={3}
+                      className="form-control"
+                      value={contact.description}
+                      onChange={(e) => setContact((p) => ({ ...p, description: e.target.value }))}
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Group 3: Social Media Links */}
+            <div className="col-12">
+              <div className="card shadow-sm border-0 rounded-4 p-4">
+                <div className="d-flex align-items-center gap-2 mb-3 pb-2 border-bottom">
+                  <span className="badge bg-info-subtle text-info-emphasis p-2 rounded-3">🔗</span>
+                  <div>
+                    <h6 className="fw-bold mb-0 text-dark">Social Media Links</h6>
+                    <span className="text-muted extra-small">Optional official social profiles displayed on the Contact page</span>
+                  </div>
+                </div>
+                <div className="row g-3">
+                  <div className="col-md-3">
+                    <label className="form-label small fw-semibold">LinkedIn URL</label>
+                    <input
+                      type="url"
+                      className="form-control"
+                      placeholder="https://linkedin.com/company/..."
+                      value={contact.linkedin}
+                      onChange={(e) => setContact((p) => ({ ...p, linkedin: e.target.value }))}
+                    />
+                  </div>
+                  <div className="col-md-3">
+                    <label className="form-label small fw-semibold">Twitter / X URL</label>
+                    <input
+                      type="url"
+                      className="form-control"
+                      placeholder="https://x.com/..."
+                      value={contact.twitter}
+                      onChange={(e) => setContact((p) => ({ ...p, twitter: e.target.value }))}
+                    />
+                  </div>
+                  <div className="col-md-3">
+                    <label className="form-label small fw-semibold">Instagram URL</label>
+                    <input
+                      type="url"
+                      className="form-control"
+                      placeholder="https://instagram.com/..."
+                      value={contact.instagram}
+                      onChange={(e) => setContact((p) => ({ ...p, instagram: e.target.value }))}
+                    />
+                  </div>
+                  <div className="col-md-3">
+                    <label className="form-label small fw-semibold">Facebook URL</label>
+                    <input
+                      type="url"
+                      className="form-control"
+                      placeholder="https://facebook.com/..."
+                      value={contact.facebook}
+                      onChange={(e) => setContact((p) => ({ ...p, facebook: e.target.value }))}
+                    />
+                  </div>
+                </div>
+                <div className="mt-4 pt-3 border-top d-flex justify-content-end">
+                  <button type="submit" className="btn btn-primary px-4 fw-semibold" disabled={saving}>
+                    {saving ? 'Saving...' : 'Save Contact Information'}
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </form>
+      )}
+
+      {/* TAB E: TOOLS MANAGEMENT */}
+      {activeTab === 'tools' && (
+        <form
+          className="space-y-4"
+          onSubmit={(e) => {
+            e.preventDefault();
+            persistSettings(
+              { tools_config: JSON.stringify(toolsConfig) },
+              'Tools configuration saved!'
+            );
+          }}
+        >
+          <div className="card shadow-sm border-0 rounded-4 p-4">
+            <div className="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+              <div>
+                <h5 className="fw-bold mb-1">Interactive Tools &amp; Labs Management</h5>
+                <p className="text-muted small mb-0">
+                  Enable, disable, and customize headings/descriptions for each interactive tool shown on the Tools, Start-up Research, and Home pages.
+                </p>
+              </div>
+              <Link href="/tools" target="_blank" className="btn btn-outline-primary btn-sm">
+                ↗ Preview Tools Page
+              </Link>
+            </div>
+
+            <div className="row g-4">
+              {[
+                {
+                  key: 'unit_economics',
+                  name: 'Start-up Unit Economics & Runway Calculator',
+                  locationHint: 'Shown on Tools & Start-up Research pages'
+                },
+                {
+                  key: 'ai_prompt_sandbox',
+                  name: 'Applied AI & Prompt Engineering Sandbox',
+                  locationHint: 'Shown on Home & Tools pages'
+                },
+                {
+                  key: 'certificate_verifier',
+                  name: 'Digital Certificate & Seal Authentication',
+                  locationHint: 'Shown on Home & Tools pages'
+                }
+              ].map((meta) => {
+                const cfg = toolsConfig[meta.key] || {};
+                const isEnabled = cfg.enabled !== false;
+                return (
+                  <div className="col-12" key={meta.key}>
+                    <div className="border rounded-4 p-4 bg-light">
+                      <div className="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom flex-wrap gap-2">
+                        <div>
+                          <div className="fw-bold text-dark">{meta.name}</div>
+                          <div className="text-muted extra-small">{meta.locationHint}</div>
+                        </div>
+                        <div className="d-flex align-items-center gap-2">
+                          <span
+                            className={`badge ${
+                              isEnabled ? 'bg-success-subtle text-success' : 'bg-secondary-subtle text-secondary'
+                            }`}
+                          >
+                            {isEnabled ? 'Enabled' : 'Disabled'}
+                          </span>
+                          <div className="form-check form-switch mb-0">
+                            <input
+                              className="form-check-input"
+                              type="checkbox"
+                              checked={isEnabled}
+                              onChange={(e) =>
+                                setToolsConfig((prev) => ({
+                                  ...prev,
+                                  [meta.key]: { ...prev[meta.key], enabled: e.target.checked }
+                                }))
+                              }
+                            />
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="row g-3">
+                        <div className="col-md-4">
+                          <label className="form-label small fw-semibold">Section Badge</label>
+                          <input
+                            type="text"
+                            className="form-control form-control-sm"
+                            value={cfg.badge || ''}
+                            onChange={(e) =>
+                              setToolsConfig((prev) => ({
+                                ...prev,
+                                [meta.key]: { ...prev[meta.key], badge: e.target.value }
+                              }))
+                            }
+                          />
+                        </div>
+                        <div className="col-md-8">
+                          <label className="form-label small fw-semibold">Tool Heading *</label>
+                          <input
+                            type="text"
+                            className="form-control form-control-sm"
+                            required
+                            value={cfg.title || ''}
+                            onChange={(e) =>
+                              setToolsConfig((prev) => ({
+                                ...prev,
+                                [meta.key]: { ...prev[meta.key], title: e.target.value }
+                              }))
+                            }
+                          />
+                        </div>
+                        <div className="col-12">
+                          <label className="form-label small fw-semibold">Subtitle / Description</label>
+                          <input
+                            type="text"
+                            className="form-control form-control-sm"
+                            value={cfg.subtitle || ''}
+                            onChange={(e) =>
+                              setToolsConfig((prev) => ({
+                                ...prev,
+                                [meta.key]: { ...prev[meta.key], subtitle: e.target.value }
+                              }))
+                            }
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="mt-4 pt-3 border-top text-end">
+              <button type="submit" className="btn btn-primary px-4 fw-semibold" disabled={saving}>
+                {saving ? 'Saving...' : 'Save Tools Configuration'}
+              </button>
+            </div>
+          </div>
+        </form>
+      )}
+
+      {/* TAB F: LANDING SECTION VISIBILITY */}
+      {activeTab === 'sections' && (
+        <div className="card shadow-sm border-0 rounded-4 p-4">
+          <h5 className="fw-bold mb-1">Landing Page Section Visibility</h5>
+          <p className="text-muted small mb-4">
+            Enable or disable sections on the public landing page without modifying code.
+          </p>
+          <div className="row g-3">
+            {[
+              { key: 'hero_slider', label: 'Hero Banner Slider', desc: 'Full-width dynamic carousel at the top of Home' },
+              { key: 'about_preview', label: 'About Us Preview Section', desc: 'Two-column organization story, mission & vision' },
+              { key: 'current_openings', label: 'Current Openings (Latest 3 Jobs)', desc: 'Shows the 3 newest active jobs + View More Jobs' },
+              { key: 'companies_showcase', label: 'Partner Companies Carousel', desc: 'Approved corporate logos slider + View More' },
+              { key: 'courses_section', label: 'Strategic Courses & Pillars', desc: 'Roadmaps, certifications, soft skills & placements' },
+              { key: 'tools_section', label: 'Interactive Calculators & Tools', desc: 'AI Prompt Sandbox and Certificate Verification' }
+            ].map((item) => {
+              const isOn = Boolean(sections[item.key]);
+              return (
+                <div className="col-md-6" key={item.key}>
+                  <div className="border rounded-3 p-3 d-flex justify-content-between align-items-center bg-light h-100">
+                    <div>
+                      <div className="fw-semibold small text-dark">{item.label}</div>
+                      <div className="text-muted extra-small">{item.desc}</div>
+                    </div>
+                    <div className="d-flex align-items-center gap-2 flex-shrink-0">
+                      <span className={`badge ${isOn ? 'bg-success-subtle text-success' : 'bg-secondary-subtle text-secondary'}`}>
+                        {isOn ? 'Visible' : 'Hidden'}
+                      </span>
+                      <div className="form-check form-switch mb-0">
+                        <input
+                          className="form-check-input"
+                          type="checkbox"
+                          checked={isOn}
+                          onChange={(e) =>
+                            setSections((p) => ({ ...p, [item.key]: e.target.checked }))
+                          }
+                        />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+          <div className="mt-4 pt-3 border-top text-end">
+            <button
+              type="button"
+              className="btn btn-primary px-4 fw-semibold"
+              disabled={saving}
+              onClick={() =>
+                persistSettings(
+                  { section_visibility: JSON.stringify(sections) },
+                  'Landing page section visibility saved!'
+                )
+              }
+            >
+              {saving ? 'Saving...' : 'Save Section Visibility'}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* SLIDE ADD/EDIT MODAL */}
+      {editingSlide && (
+        <div className="modal show d-block" tabIndex="-1" style={{ backgroundColor: 'rgba(0,0,0,0.55)' }}>
+          <div className="modal-dialog modal-lg modal-dialog-centered">
+            <form className="modal-content border-0 shadow" onSubmit={handleSaveSlideForm}>
+              <div className="modal-header">
+                <h5 className="modal-title fw-bold">
+                  {slides.some((s) => s.id === editingSlide.id) ? 'Edit Hero Slide' : 'Add Hero Slide'}
+                </h5>
+                <button
+                  type="button"
+                  className="btn-close"
+                  onClick={() => setEditingSlide(null)}
+                />
+              </div>
+              <div className="modal-body p-4">
+                <div className="row g-3">
+                  <div className="col-12">
+                    <label className="form-label small fw-semibold">Main Heading *</label>
+                    <input
+                      type="text"
+                      className="form-control"
+                      required
+                      value={editingSlide.heading}
+                      onChange={(e) =>
+                        setEditingSlide((p) => ({ ...p, heading: e.target.value }))
+                      }
+                    />
+                  </div>
+                  <div className="col-12">
+                    <label className="form-label small fw-semibold">Subheading / Description</label>
+                    <textarea
+                      rows={2}
+                      className="form-control"
+                      value={editingSlide.subheading}
+                      onChange={(e) =>
+                        setEditingSlide((p) => ({ ...p, subheading: e.target.value }))
+                      }
+                    />
+                  </div>
+                  <div className="col-md-7">
+                    <label className="form-label small fw-semibold">Banner Image URL *</label>
+                    <input
+                      type="text"
+                      className="form-control"
+                      required
+                      value={editingSlide.image_url}
+                      onChange={(e) =>
+                        setEditingSlide((p) => ({ ...p, image_url: e.target.value }))
+                      }
+                      placeholder="/uploads/website/... or https://..."
+                    />
+                  </div>
+                  <div className="col-md-5">
+                    <label className="form-label small fw-semibold">Upload Banner Image</label>
+                    <input
+                      type="file"
+                      className="form-control"
+                      accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp"
+                      disabled={uploadingImage}
+                      onChange={(e) =>
+                        handleImageUpload(e.target.files?.[0], (url) =>
+                          setEditingSlide((p) => ({ ...p, image_url: url }))
+                        )
+                      }
+                    />
+                  </div>
+                  <div className="col-md-6">
+                    <label className="form-label small fw-semibold">Primary Button Text</label>
+                    <input
+                      type="text"
+                      className="form-control"
+                      value={editingSlide.primary_btn_text}
+                      onChange={(e) =>
+                        setEditingSlide((p) => ({ ...p, primary_btn_text: e.target.value }))
+                      }
+                    />
+                  </div>
+                  <div className="col-md-6">
+                    <label className="form-label small fw-semibold">Primary Button URL</label>
+                    <input
+                      type="text"
+                      className="form-control"
+                      value={editingSlide.primary_btn_url}
+                      onChange={(e) =>
+                        setEditingSlide((p) => ({ ...p, primary_btn_url: e.target.value }))
+                      }
+                      placeholder="/jobs"
+                    />
+                  </div>
+                  <div className="col-md-6">
+                    <label className="form-label small fw-semibold">Secondary Button Text</label>
+                    <input
+                      type="text"
+                      className="form-control"
+                      value={editingSlide.secondary_btn_text}
+                      onChange={(e) =>
+                        setEditingSlide((p) => ({ ...p, secondary_btn_text: e.target.value }))
+                      }
+                    />
+                  </div>
+                  <div className="col-md-6">
+                    <label className="form-label small fw-semibold">Secondary Button URL</label>
+                    <input
+                      type="text"
+                      className="form-control"
+                      value={editingSlide.secondary_btn_url}
+                      onChange={(e) =>
+                        setEditingSlide((p) => ({ ...p, secondary_btn_url: e.target.value }))
+                      }
+                      placeholder="/companies"
+                    />
+                  </div>
+                  <div className="col-md-6">
+                    <label className="form-label small fw-semibold">Display Order</label>
+                    <input
+                      type="number"
+                      min={1}
+                      className="form-control"
+                      value={editingSlide.display_order}
+                      onChange={(e) =>
+                        setEditingSlide((p) => ({
+                          ...p,
+                          display_order: Number(e.target.value) || 1
+                        }))
+                      }
+                    />
+                  </div>
+                  <div className="col-md-6 d-flex align-items-end">
+                    <div className="form-check form-switch">
+                      <input
+                        className="form-check-input"
+                        type="checkbox"
+                        checked={editingSlide.is_active !== false}
+                        onChange={(e) =>
+                          setEditingSlide((p) => ({ ...p, is_active: e.target.checked }))
+                        }
+                      />
+                      <label className="form-check-label small fw-semibold">
+                        Slide Active (Visible on Landing Page)
+                      </label>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div className="modal-footer">
+                <button
+                  type="button"
+                  className="btn btn-outline-info btn-sm text-dark me-auto"
+                  onClick={() => setPreviewSlide(editingSlide)}
+                >
+                  👁 Preview Slide
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-outline-secondary"
+                  onClick={() => setEditingSlide(null)}
+                >
+                  Cancel
+                </button>
+                <button type="submit" className="btn btn-primary" disabled={saving}>
+                  {saving ? 'Saving...' : 'Save Slide'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* SLIDE PREVIEW MODAL */}
+      {previewSlide && (
+        <div
+          className="modal show d-block"
+          tabIndex="-1"
+          style={{ backgroundColor: 'rgba(0,0,0,0.7)' }}
+          onClick={() => setPreviewSlide(null)}
+        >
+          <div
+            className="modal-dialog modal-xl modal-dialog-centered"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="modal-content border-0 overflow-hidden shadow-lg">
+              <div className="modal-header">
+                <h5 className="modal-title fw-bold">Slide Preview</h5>
+                <button
+                  type="button"
+                  className="btn-close"
+                  onClick={() => setPreviewSlide(null)}
+                />
+              </div>
+              <div className="position-relative" style={{ height: '380px', backgroundColor: '#0f172a' }}>
+                <img
+                  src={previewSlide.image_url}
+                  alt={previewSlide.heading}
+                  style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                />
+                <div
+                  className="position-absolute inset-0 d-flex align-items-center p-5"
+                  style={{
+                    inset: 0,
+                    background:
+                      'linear-gradient(90deg, rgba(2,6,23,0.88) 0%, rgba(15,23,42,0.65) 60%, rgba(15,23,42,0.25) 100%)'
+                  }}
+                >
+                  <div className="text-white" style={{ maxWidth: '600px' }}>
+                    <h2 className="fw-bold mb-2">{previewSlide.heading}</h2>
+                    <p className="text-light small mb-3">{previewSlide.subheading}</p>
+                    <div className="d-flex gap-2">
+                      {previewSlide.primary_btn_text && (
+                        <span className="btn btn-primary btn-sm">{previewSlide.primary_btn_text}</span>
+                      )}
+                      {previewSlide.secondary_btn_text && (
+                        <span className="btn btn-light btn-sm">{previewSlide.secondary_btn_text}</span>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* DELETE SLIDE CONFIRMATION MODAL */}
+      {deleteSlideTarget && (
+        <div className="modal show d-block" tabIndex="-1" style={{ backgroundColor: 'rgba(0,0,0,0.5)' }}>
+          <div className="modal-dialog modal-dialog-centered">
+            <div className="modal-content border-0 shadow">
+              <div className="modal-header">
+                <h5 className="modal-title fw-bold">Confirm Delete Slide</h5>
+                <button
+                  type="button"
+                  className="btn-close"
+                  onClick={() => setDeleteSlideTarget(null)}
+                />
+              </div>
+              <div className="modal-body">
+                Are you sure you want to delete the slide{' '}
+                <strong>{deleteSlideTarget.heading}</strong>?
+              </div>
+              <div className="modal-footer">
+                <button
+                  type="button"
+                  className="btn btn-outline-secondary"
+                  onClick={() => setDeleteSlideTarget(null)}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-danger"
+                  onClick={handleConfirmDeleteSlide}
+                >
+                  Delete Slide
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

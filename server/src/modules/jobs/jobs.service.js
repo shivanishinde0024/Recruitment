@@ -4,6 +4,7 @@ const { parsePagination, buildMeta } = require('../../utils/pagination');
 const { recordAudit } = require('../../middleware/audit');
 const { notify } = require('../../services/notify.service');
 const { generateJobCode } = require('./jobCode.service');
+const { toPublicUploadUrl } = require('../../utils/uploadUrl');
 
 function formatJobRecord(job, counts = {}) {
   const titleStr = job.custom_title || (typeof job.title === 'string' ? job.title : job.title?.name) || 'Untitled Job';
@@ -554,6 +555,10 @@ async function listPublicJobs(query = {}) {
     where.work_mode = query.work_mode;
   }
 
+  if (query.company_id) {
+    where.company_id = BigInt(query.company_id);
+  }
+
   if (query.search) {
     const s = String(query.search).trim();
     where.OR = [
@@ -569,6 +574,15 @@ async function listPublicJobs(query = {}) {
       skip,
       take,
       include: {
+        company: {
+          select: {
+            id: true,
+            company_name: true,
+            logo_path: true,
+            status: true,
+            deleted_at: true
+          }
+        },
         title: true,
         category: true,
         employment_type: true,
@@ -581,45 +595,53 @@ async function listPublicJobs(query = {}) {
     prisma.jobs.count({ where })
   ]);
 
-  const sanitizedItems = items.map((job) => {
-    const titleStr =
-      job.custom_title ||
-      (typeof job.title === 'string' ? job.title : job.title?.name) ||
-      'Open Position';
-    const categoryObj = job.category || job.job_category || null;
-    const expMinRaw = job.exp_min ?? job.experience_min;
-    const expMaxRaw = job.exp_max ?? job.experience_max;
+  const sanitizedItems = items
+    .filter((job) => {
+      if (!job.company) return true;
+      return !job.company.deleted_at && job.company.status === 'approved';
+    })
+    .map((job) => {
+      const titleStr =
+        job.custom_title ||
+        (typeof job.title === 'string' ? job.title : job.title?.name) ||
+        'Open Position';
+      const categoryObj = job.category || job.job_category || null;
+      const expMinRaw = job.exp_min ?? job.experience_min;
+      const expMaxRaw = job.exp_max ?? job.experience_max;
 
-    return {
-      id: job.id,
-      job_code: job.job_code,
-      title: titleStr,
-      category: typeof categoryObj === 'string' ? categoryObj : categoryObj?.name || null,
-      department: job.department || null,
-      description: job.description || null,
-      responsibilities: job.responsibilities || null,
-      qualification: job.qualification?.name || null,
-      exp_min: expMinRaw != null ? Number(expMinRaw) : 0,
-      exp_max: expMaxRaw != null ? Number(expMaxRaw) : null,
-      salary_min: job.salary_min != null ? Number(job.salary_min) : null,
-      salary_max: job.salary_max != null ? Number(job.salary_max) : null,
-      currency: job.currency || 'INR',
-      employment_type: job.employment_type?.name || 'Full-time',
-      work_mode: job.work_mode || 'onsite',
-      location: job.city?.name || 'Multiple Locations',
-      positions_required: job.positions_required != null ? Number(job.positions_required) : 1,
-      last_date: job.last_date || null,
-      priority: job.priority || 'medium',
-      status: job.status,
-      skills: (job.job_skills || [])
-        .map((s) => ({
-          name: s.skill?.name,
-          is_mandatory: Boolean(s.is_mandatory)
-        }))
-        .filter((s) => s.name),
-      created_at: job.created_at
-    };
-  });
+      return {
+        id: job.id,
+        job_code: job.job_code,
+        company_id: job.company?.id || job.company_id || null,
+        company_name: job.company?.company_name || 'Verified Employer',
+        company_logo_url: toPublicUploadUrl(job.company?.logo_path),
+        title: titleStr,
+        category: typeof categoryObj === 'string' ? categoryObj : categoryObj?.name || null,
+        department: job.department || null,
+        description: job.description || null,
+        responsibilities: job.responsibilities || null,
+        qualification: job.qualification?.name || null,
+        exp_min: expMinRaw != null ? Number(expMinRaw) : 0,
+        exp_max: expMaxRaw != null ? Number(expMaxRaw) : null,
+        salary_min: job.salary_min != null ? Number(job.salary_min) : null,
+        salary_max: job.salary_max != null ? Number(job.salary_max) : null,
+        currency: job.currency || 'INR',
+        employment_type: job.employment_type?.name || 'Full-time',
+        work_mode: job.work_mode || 'onsite',
+        location: job.city?.name || 'Multiple Locations',
+        positions_required: job.positions_required != null ? Number(job.positions_required) : 1,
+        last_date: job.last_date || null,
+        priority: job.priority || 'medium',
+        status: job.status,
+        skills: (job.job_skills || [])
+          .map((s) => ({
+            name: s.skill?.name,
+            is_mandatory: Boolean(s.is_mandatory)
+          }))
+          .filter((s) => s.name),
+        created_at: job.created_at
+      };
+    });
 
   return {
     items: sanitizedItems,
