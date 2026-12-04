@@ -4,13 +4,28 @@ import { jwtVerify, decodeJwt } from 'jose';
 const JWT_ACCESS_SECRET = process.env.JWT_ACCESS_SECRET || 'a8b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f90123456789abcdef0123456789abcdef';
 const secret = new TextEncoder().encode(JWT_ACCESS_SECRET);
 
-const PUBLIC_ROUTES = ['/login', '/register', '/forgot-password', '/reset-password'];
+const AUTH_ROUTES = ['/login', '/register', '/forgot-password', '/reset-password'];
+const PUBLIC_WEBSITE_ROUTES = [
+  '/about',
+  '/jobs',
+  '/companies',
+  '/courses',
+  '/startup-research',
+  '/tools',
+  '/contact'
+];
 
 export async function middleware(req) {
   const { pathname } = req.nextUrl;
 
-  // 1. Root landing page is ALWAYS public for all visitors
-  if (pathname === '/') {
+  // 1. Root landing page and public website navbar routes are ALWAYS public for all visitors & guests
+  const isPublicWebsiteRoute =
+    pathname === '/' ||
+    PUBLIC_WEBSITE_ROUTES.some(
+      (route) => pathname === route || pathname.startsWith(`${route}/`)
+    );
+
+  if (isPublicWebsiteRoute) {
     return NextResponse.next();
   }
 
@@ -38,10 +53,10 @@ export async function middleware(req) {
     }
   }
 
-  const isPublicRoute = PUBLIC_ROUTES.some((route) => pathname.startsWith(route));
+  const isAuthRoute = AUTH_ROUTES.some((route) => pathname.startsWith(route));
 
   // If visiting auth routes (/login, /register) with active session, redirect to role dashboard
-  if (isPublicRoute) {
+  if (isAuthRoute) {
     const isSessionExpired = req.nextUrl.searchParams.get('session_expired') === '1';
     if (role && !isSessionExpired) {
       const redirectUrl = req.nextUrl.searchParams.get('redirect');

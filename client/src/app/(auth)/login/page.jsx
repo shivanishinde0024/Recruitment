@@ -75,7 +75,7 @@ export default function LoginPage() {
 
   return (
     <div className="d-flex align-items-center justify-content-center min-vh-100 bg-light p-3">
-      <div className="rp-card" style={{ maxWidth: '440px', width: '100%', padding: '2.5rem' }}>
+      <div className="rp-card p-4 p-sm-5" style={{ maxWidth: '440px', width: '100%' }}>
         <div className="d-flex justify-content-between align-items-center mb-3">
           <Link
             href="/"

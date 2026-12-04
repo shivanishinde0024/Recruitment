@@ -46,6 +46,12 @@
   --bs-body-color: var(--rp-text-main);
 }
 
+html, body {
+  max-width: 100%;
+  overflow-x: hidden;
+  overflow-x: clip;
+}
+
 body {
   font-family: var(--bs-body-font-family);
   background-color: var(--rp-surface-bg);
@@ -437,11 +443,31 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
   .table-responsive {
     border-radius: 6px;
     border: 1px solid var(--rp-border-subtle);
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
   }
 
   .rp-table th, .rp-table td {
     padding: 0.65rem 0.75rem;
     font-size: 0.8rem;
+  }
+
+  /* Ensure Bootstrap Modals fit mobile viewports with internal scroll */
+  .modal-dialog {
+    margin: 0.5rem auto !important;
+    max-width: calc(100vw - 1rem) !important;
+  }
+
+  .modal-content {
+    max-height: calc(100vh - 1rem);
+    display: flex;
+    flex-direction: column;
+  }
+
+  .modal-body {
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
   }
 }
 

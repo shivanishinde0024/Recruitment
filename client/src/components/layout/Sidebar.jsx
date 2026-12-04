@@ -15,6 +15,7 @@ export default function Sidebar({ onNavigate, onClose, isDrawer = false }) {
     admin: [
       { label: 'Dashboard', href: '/admin/dashboard', icon: '📊' },
       { label: 'Inquiries & Leads', href: '/admin/inquiries', icon: '📥' },
+      { label: 'Tool Inquiry', href: '/admin/tool-inquiries', icon: '🛠️' },
       { label: 'Companies', href: '/admin/companies', icon: '🏢' },
       { label: 'Job Orders', href: '/admin/jobs', icon: '📋' },
       { label: 'Candidates', href: '/admin/candidates', icon: '👥' },

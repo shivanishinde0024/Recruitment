@@ -31,23 +31,37 @@ export default function CompaniesCarousel({ showHeader = true, compact = false }
     };
   }, []);
 
-  // Smooth continuous auto-scroll (pauses on hover)
+  // Fast continuous left-to-right auto-slide (pauses on hover)
   useEffect(() => {
     const el = trackRef.current;
     if (!el || isPaused || companies.length <= 1) return undefined;
 
-    const interval = setInterval(() => {
-      if (!el) return;
-      const maxScroll = el.scrollWidth - el.clientWidth;
-      if (maxScroll <= 0) return;
-      if (el.scrollLeft >= maxScroll - 4) {
-        el.scrollTo({ left: 0, behavior: 'smooth' });
-      } else {
-        el.scrollBy({ left: 280, behavior: 'smooth' });
-      }
-    }, 3200);
+    let rafId;
+    let lastTime = performance.now();
+    const speedPxPerSec = 110;
 
-    return () => clearInterval(interval);
+    // Start in the middle if at 0 so leftward scroll (visual left-to-right movement) wraps seamlessly
+    const halfWidth = el.scrollWidth / 2;
+    if (el.scrollLeft <= 1 && halfWidth > 0) {
+      el.scrollLeft = halfWidth;
+    }
+
+    const step = (now) => {
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+
+      const half = el.scrollWidth / 2;
+      if (half > 0) {
+        el.scrollLeft -= speedPxPerSec * dt;
+        if (el.scrollLeft <= 0) {
+          el.scrollLeft += half;
+        }
+      }
+      rafId = requestAnimationFrame(step);
+    };
+
+    rafId = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(rafId);
   }, [isPaused, companies.length]);
 
   const scrollByAmount = (delta) => {
@@ -131,13 +145,13 @@ export default function CompaniesCarousel({ showHeader = true, compact = false }
           ref={trackRef}
           onMouseEnter={() => setIsPaused(true)}
           onMouseLeave={() => setIsPaused(false)}
-          className="flex gap-4 overflow-x-auto no-scrollbar scroll-smooth pb-2 snap-x snap-mandatory"
+          className="flex gap-4 overflow-x-auto no-scrollbar pb-2"
         >
-          {companies.map((company) => (
+          {(companies.length > 1 ? [...companies, ...companies] : companies).map((company, idx) => (
             <Link
-              key={company.id}
+              key={`${company.id}-${idx}`}
               href={`/companies/${company.id}`}
-              className="snap-start shrink-0 w-[230px] sm:w-[250px] bg-white border border-slate-200 hover:border-teal-500 rounded-2xl p-5 shadow-sm hover:shadow-md transition-all duration-200 flex flex-col items-center text-center gap-3 no-underline group"
+              className="shrink-0 w-[230px] sm:w-[250px] bg-white border border-slate-200 hover:border-teal-500 rounded-2xl p-5 shadow-sm hover:shadow-md transition-all duration-200 flex flex-col items-center text-center gap-3 no-underline group"
             >
               <div className="w-20 h-20 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-center justify-center p-2 overflow-hidden">
                 {company.logo_url ? (

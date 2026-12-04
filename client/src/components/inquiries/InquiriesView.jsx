@@ -4,12 +4,18 @@ import React, { useState, useEffect, useCallback } from 'react';
 import api from '../../services/api';
 import { toast } from 'react-toastify';
 
-export default function InquiriesView({ role = 'admin' }) {
+export default function InquiriesView({
+  role = 'admin',
+  initialCategory = 'ALL',
+  lockCategory = false,
+  title = 'Inquiries & Leads',
+  subtitle = 'Incoming career roadmap inquiries, certifications, candidate placement profiles, and corporate talent requests'
+}) {
   const [leads, setLeads] = useState([]);
   const [stats, setStats] = useState(null);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
-  const [categoryFilter, setCategoryFilter] = useState('ALL');
+  const [categoryFilter, setCategoryFilter] = useState(initialCategory);
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [selectedLead, setSelectedLead] = useState(null);
   const [updatingId, setUpdatingId] = useState(null);
@@ -138,6 +144,13 @@ export default function InquiriesView({ role = 'admin' }) {
         badgeClass: 'badge bg-secondary-subtle text-secondary border border-secondary-subtle'
       };
     }
+    if (cat.includes('tool')) {
+      return {
+        label: 'Tool Inquiry',
+        icon: '🛠️',
+        badgeClass: 'badge bg-info-subtle text-info-emphasis border border-info-subtle'
+      };
+    }
     return {
       label: category || 'General Inquiry',
       icon: '📝',
@@ -161,10 +174,8 @@ export default function InquiriesView({ role = 'admin' }) {
       {/* Header */}
       <div className="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
         <div>
-          <h1 className="h3 fw-bold mb-1 text-dark">Inquiries &amp; Leads</h1>
-          <p className="text-muted small mb-0">
-            Incoming career roadmap inquiries, certifications, candidate placement profiles, and corporate talent requests
-          </p>
+          <h1 className="h3 fw-bold mb-1 text-dark">{title}</h1>
+          <p className="text-muted small mb-0">{subtitle}</p>
         </div>
         <div className="d-flex gap-2">
           <button className="btn btn-outline-success btn-sm" onClick={handleExportCsv}>
@@ -249,21 +260,24 @@ export default function InquiriesView({ role = 'admin' }) {
             </select>
 
             {/* Category Select */}
-            <select
-              className="form-select form-select-sm w-auto"
-              value={categoryFilter}
-              onChange={(e) => setCategoryFilter(e.target.value)}
-            >
-              <option value="ALL">All Pillars / Categories</option>
-              <option value="Career Roadmap">🧭 Career Roadmap</option>
-              <option value="Professional Skill Certifications">🎓 Skill Certifications</option>
-              <option value="Engineering & Emerging Technologies">⚡ Engineering &amp; Tech</option>
-              <option value="Creative Design & Media Studies">🎨 Creative Design &amp; Media</option>
-              <option value="Corporate Placement & Matching">💼 Corporate Placement &amp; Matching</option>
-              <option value="Start-up & Market Research Cell">🚀 Start-up &amp; Research</option>
-              <option value="Executive & Soft Skills Lab">🗣️ Soft Skills Lab</option>
-              <option value="General Strategic Guidance">🌐 General Consultation</option>
-            </select>
+            {!lockCategory && (
+              <select
+                className="form-select form-select-sm w-auto"
+                value={categoryFilter}
+                onChange={(e) => setCategoryFilter(e.target.value)}
+              >
+                <option value="ALL">All Pillars / Categories</option>
+                <option value="Tool Inquiry">🛠️ Tool Inquiry</option>
+                <option value="Career Roadmap">🧭 Career Roadmap</option>
+                <option value="Professional Skill Certifications">🎓 Skill Certifications</option>
+                <option value="Engineering & Emerging Technologies">⚡ Engineering &amp; Tech</option>
+                <option value="Creative Design & Media Studies">🎨 Creative Design &amp; Media</option>
+                <option value="Corporate Placement & Matching">💼 Corporate Placement &amp; Matching</option>
+                <option value="Start-up & Market Research Cell">🚀 Start-up &amp; Research</option>
+                <option value="Executive & Soft Skills Lab">🗣️ Soft Skills Lab</option>
+                <option value="General Strategic Guidance">🌐 General Consultation</option>
+              </select>
+            )}
           </div>
         </div>
       </div>

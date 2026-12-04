@@ -38,10 +38,10 @@ export default function Navbar({ onToggleSidebar }) {
         </div>
       </div>
 
-      <div className="d-flex align-items-center gap-3">
+      <div className="d-flex align-items-center gap-2 gap-sm-3 min-w-0">
         {user?.company && (
-          <div className="d-flex align-items-center gap-2">
-            <span className="small fw-semibold">{user.company.name}</span>
+          <div className="d-none d-md-flex align-items-center gap-2 min-w-0">
+            <span className="small fw-semibold text-truncate" style={{ maxWidth: '160px' }}>{user.company.name}</span>
             <StatusBadge status={user.company.status} />
           </div>
         )}

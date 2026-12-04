@@ -8,6 +8,7 @@ const createLeadSchema = z.preprocess((data) => {
     phone: data.phone,
     serviceCategory: data.serviceCategory || data.category || data.pillar || 'Career Roadmap',
     subStream: data.subStream || data.track || data.details || '',
+    city: data.city || null,
     goals: data.goals || data.message || data.details || null
   };
 }, z.object({
@@ -16,6 +17,7 @@ const createLeadSchema = z.preprocess((data) => {
   phone: z.string().min(7, 'Contact number is required').max(30),
   serviceCategory: z.string().min(2, 'Academic pillar / category is required').max(150),
   subStream: z.string().max(200).optional().nullable(),
+  city: z.string().max(100).optional().nullable(),
   goals: z.string().max(2000).optional().nullable()
 }));
 

@@ -82,8 +82,10 @@ const DEFAULT_TOOLS_CONFIG = {
     badge: 'Verifiable Credentials',
     title: 'Digital Certificate & Seal Authentication',
     subtitle: 'Real-time credential lookup stamped with the official Success Quest Academy embossed seal.',
-    default_code: 'SQA-2026-AI01'
-  }
+    default_code: 'SQA-2026-AI01',
+    image_url: ''
+  },
+  custom_tools: []
 };
 
 const DEFAULT_SETTINGS = {

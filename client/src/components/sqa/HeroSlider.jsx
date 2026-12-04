@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { ChevronLeft, ChevronRight, ArrowRight } from 'lucide-react';
 
@@ -8,6 +8,7 @@ export default function HeroSlider({ slides = [], loading = false }) {
   const activeSlides = (slides || []).filter((s) => s && s.is_active !== false);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
+  const touchStartX = useRef(null);
 
   useEffect(() => {
     if (currentIndex >= activeSlides.length && activeSlides.length > 0) {
@@ -19,7 +20,7 @@ export default function HeroSlider({ slides = [], loading = false }) {
     if (activeSlides.length <= 1 || isPaused) return undefined;
     const timer = setInterval(() => {
       setCurrentIndex((prev) => (prev + 1) % activeSlides.length);
-    }, 5500);
+    }, 2200);
     return () => clearInterval(timer);
   }, [activeSlides.length, isPaused]);
 
@@ -71,18 +72,33 @@ export default function HeroSlider({ slides = [], loading = false }) {
       className="relative w-full overflow-hidden bg-slate-950 border-b border-slate-200"
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
+      onTouchStart={(e) => {
+        touchStartX.current = e.touches?.[0]?.clientX ?? null;
+      }}
+      onTouchEnd={(e) => {
+        if (touchStartX.current === null || activeSlides.length <= 1) return;
+        const endX = e.changedTouches?.[0]?.clientX ?? touchStartX.current;
+        const delta = endX - touchStartX.current;
+        touchStartX.current = null;
+        if (Math.abs(delta) > 40) {
+          if (delta < 0) goToNext();
+          else goToPrev();
+        }
+      }}
     >
-      <div className="relative h-[430px] sm:h-[490px] lg:h-[560px] w-full">
-        {activeSlides.map((slide, idx) => {
-          const isActive = idx === currentIndex;
-          return (
-            <div
-              key={slide.id || idx}
-              aria-hidden={!isActive}
-              className={`absolute inset-0 transition-all duration-700 ease-out ${
-                isActive ? 'opacity-100 scale-100 z-10' : 'opacity-0 scale-105 z-0 pointer-events-none'
-              }`}
-            >
+      <div className="relative h-[430px] sm:h-[490px] lg:h-[560px] w-full overflow-hidden">
+        <div
+          className="flex h-full w-full transition-transform duration-500 ease-out"
+          style={{ transform: `translateX(-${currentIndex * 100}%)` }}
+        >
+          {activeSlides.map((slide, idx) => {
+            const isActive = idx === currentIndex;
+            return (
+              <div
+                key={slide.id || idx}
+                aria-hidden={!isActive}
+                className="relative w-full h-full shrink-0"
+              >
               {/* Background Banner Image */}
               <img
                 src={
@@ -126,6 +142,7 @@ export default function HeroSlider({ slides = [], loading = false }) {
             </div>
           );
         })}
+        </div>
       </div>
 
       {/* Previous & Next Arrows */}

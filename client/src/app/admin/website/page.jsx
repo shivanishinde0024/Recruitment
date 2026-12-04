@@ -99,22 +99,28 @@ export default function AdminWebsiteManagementPage() {
       enabled: true,
       badge: 'Interactive Lab 1',
       title: 'Start-up Unit Economics & Runway Calculator',
-      subtitle: "Model your venture's CAC, LTV, payback period, and monthly burn runway in real-time."
+      subtitle: "Model your venture's CAC, LTV, payback period, and monthly burn runway in real-time.",
+      image_url: ''
     },
     ai_prompt_sandbox: {
       enabled: true,
       badge: 'Interactive Lab 2',
       title: 'Applied AI & Prompt Engineering Sandbox',
-      subtitle: "Preview enterprise-grade prompt framework orchestration taught in SQA's Applied AI certification."
+      subtitle: "Preview enterprise-grade prompt framework orchestration taught in SQA's Applied AI certification.",
+      image_url: ''
     },
     certificate_verifier: {
       enabled: true,
       badge: 'Verifiable Credentials',
       title: 'Digital Certificate & Seal Authentication',
       subtitle: 'Real-time credential lookup stamped with the official Success Quest Academy embossed seal.',
-      default_code: 'SQA-2026-AI01'
-    }
+      default_code: 'SQA-2026-AI01',
+      image_url: ''
+    },
+    custom_tools: []
   });
+  const [editingTool, setEditingTool] = useState(null);
+  const [deleteToolTarget, setDeleteToolTarget] = useState(null);
 
   const loadSettings = useCallback(async () => {
     setLoading(true);
@@ -173,7 +179,8 @@ export default function AdminWebsiteManagementPage() {
           setToolsConfig((prev) => ({
             unit_economics: { ...prev.unit_economics, ...(parsedTools.unit_economics || {}) },
             ai_prompt_sandbox: { ...prev.ai_prompt_sandbox, ...(parsedTools.ai_prompt_sandbox || {}) },
-            certificate_verifier: { ...prev.certificate_verifier, ...(parsedTools.certificate_verifier || {}) }
+            certificate_verifier: { ...prev.certificate_verifier, ...(parsedTools.certificate_verifier || {}) },
+            custom_tools: Array.isArray(parsedTools.custom_tools) ? parsedTools.custom_tools : []
           }));
         }
       }
@@ -293,6 +300,119 @@ export default function AdminWebsiteManagementPage() {
     setSlides(remaining);
     setDeleteSlideTarget(null);
     await persistSettings({ website_slides: JSON.stringify(remaining) }, 'Slide deleted!');
+  };
+
+  // --- Tools Helpers ---
+  const openNewCustomTool = () => {
+    setEditingTool({
+      mode: 'custom',
+      id: `tool-${Date.now()}`,
+      image_url: '',
+      title: '',
+      description: '',
+      enabled: true
+    });
+  };
+
+  const openEditCustomTool = (tool) => {
+    setEditingTool({
+      mode: 'custom',
+      id: tool.id,
+      image_url: tool.image_url || '',
+      title: tool.title || '',
+      description: tool.description || '',
+      enabled: tool.enabled !== false
+    });
+  };
+
+  const openEditBuiltinTool = (key, label) => {
+    const cfg = toolsConfig[key] || {};
+    setEditingTool({
+      mode: 'builtin',
+      key,
+      label,
+      image_url: cfg.image_url || '',
+      badge: cfg.badge || '',
+      title: cfg.title || '',
+      description: cfg.subtitle || '',
+      enabled: cfg.enabled !== false
+    });
+  };
+
+  const handleSaveToolModal = async (e) => {
+    e.preventDefault();
+    if (!editingTool) return;
+    if (!editingTool.title?.trim() || !editingTool.description?.trim()) {
+      toast.warning('Tool title and description are required.');
+      return;
+    }
+
+    let nextToolsConfig = toolsConfig;
+    if (editingTool.mode === 'builtin') {
+      nextToolsConfig = {
+        ...toolsConfig,
+        [editingTool.key]: {
+          ...toolsConfig[editingTool.key],
+          image_url: editingTool.image_url || '',
+          badge: editingTool.badge || '',
+          title: editingTool.title.trim(),
+          subtitle: editingTool.description.trim(),
+          enabled: editingTool.enabled !== false
+        }
+      };
+    } else {
+      const customList = Array.isArray(toolsConfig.custom_tools) ? toolsConfig.custom_tools : [];
+      const exists = customList.some((t) => t.id === editingTool.id);
+      const newToolObj = {
+        id: editingTool.id,
+        image_url: editingTool.image_url || '',
+        title: editingTool.title.trim(),
+        description: editingTool.description.trim(),
+        enabled: editingTool.enabled !== false
+      };
+      const updatedCustom = exists
+        ? customList.map((t) => (t.id === editingTool.id ? newToolObj : t))
+        : [newToolObj, ...customList];
+      nextToolsConfig = {
+        ...toolsConfig,
+        custom_tools: updatedCustom
+      };
+    }
+
+    setToolsConfig(nextToolsConfig);
+    setEditingTool(null);
+    await persistSettings({ tools_config: JSON.stringify(nextToolsConfig) }, 'Tools configuration saved!');
+  };
+
+  const handleToggleBuiltinTool = async (key, checked) => {
+    const nextToolsConfig = {
+      ...toolsConfig,
+      [key]: { ...toolsConfig[key], enabled: checked }
+    };
+    setToolsConfig(nextToolsConfig);
+    await persistSettings({ tools_config: JSON.stringify(nextToolsConfig) }, 'Tool status updated!');
+  };
+
+  const handleToggleCustomTool = async (toolId, checked) => {
+    const customList = Array.isArray(toolsConfig.custom_tools) ? toolsConfig.custom_tools : [];
+    const nextToolsConfig = {
+      ...toolsConfig,
+      custom_tools: customList.map((t) => (t.id === toolId ? { ...t, enabled: checked } : t))
+    };
+    setToolsConfig(nextToolsConfig);
+    await persistSettings({ tools_config: JSON.stringify(nextToolsConfig) }, 'Tool status updated!');
+  };
+
+  const handleConfirmDeleteTool = async () => {
+    if (!deleteToolTarget) return;
+    const customList = Array.isArray(toolsConfig.custom_tools) ? toolsConfig.custom_tools : [];
+    const nextToolsConfig = {
+      ...toolsConfig,
+      custom_tools: customList.filter((t) => t.id !== deleteToolTarget.id)
+    };
+    setToolsConfig(nextToolsConfig);
+    setDeleteToolTarget(null);
+    await persistSettings({ tools_config: JSON.stringify(nextToolsConfig) }, 'Tool deleted!');
   };
 
   // --- Company Helpers ---
@@ -1005,139 +1125,202 @@ export default function AdminWebsiteManagementPage() {
 
       {/* TAB E: TOOLS MANAGEMENT */}
       {activeTab === 'tools' && (
-        <form
-          className="space-y-4"
-          onSubmit={(e) => {
-            e.preventDefault();
-            persistSettings(
-              { tools_config: JSON.stringify(toolsConfig) },
-              'Tools configuration saved!'
-            );
-          }}
-        >
+        <div className="d-flex flex-column gap-4">
           <div className="card shadow-sm border-0 rounded-4 p-4">
-            <div className="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+            <div className="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
               <div>
                 <h5 className="fw-bold mb-1">Interactive Tools &amp; Labs Management</h5>
                 <p className="text-muted small mb-0">
-                  Enable, disable, and customize headings/descriptions for each interactive tool shown on the Tools, Start-up Research, and Home pages.
+                  Edit existing tools or add new tools (Upload Image, Title, Description) displayed on the public Tools page.
                 </p>
               </div>
-              <Link href="/tools" target="_blank" className="btn btn-outline-primary btn-sm">
-                ↗ Preview Tools Page
-              </Link>
+              <div className="d-flex gap-2 flex-wrap">
+                <Link href="/tools" target="_blank" className="btn btn-outline-primary btn-sm">
+                  ↗ Preview Tools Page
+                </Link>
+                <button
+                  type="button"
+                  className="btn btn-primary btn-sm fw-semibold"
+                  onClick={openNewCustomTool}
+                >
+                  + Add New Tool
+                </button>
+              </div>
             </div>
 
-            <div className="row g-4">
-              {[
-                {
-                  key: 'unit_economics',
-                  name: 'Start-up Unit Economics & Runway Calculator',
-                  locationHint: 'Shown on Tools & Start-up Research pages'
-                },
-                {
-                  key: 'ai_prompt_sandbox',
-                  name: 'Applied AI & Prompt Engineering Sandbox',
-                  locationHint: 'Shown on Home & Tools pages'
-                },
-                {
-                  key: 'certificate_verifier',
-                  name: 'Digital Certificate & Seal Authentication',
-                  locationHint: 'Shown on Home & Tools pages'
-                }
-              ].map((meta) => {
-                const cfg = toolsConfig[meta.key] || {};
-                const isEnabled = cfg.enabled !== false;
-                return (
-                  <div className="col-12" key={meta.key}>
-                    <div className="border rounded-4 p-4 bg-light">
-                      <div className="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom flex-wrap gap-2">
-                        <div>
-                          <div className="fw-bold text-dark">{meta.name}</div>
-                          <div className="text-muted extra-small">{meta.locationHint}</div>
+            {/* Custom Tools Added by Admin */}
+            <div className="mb-4">
+              <div className="d-flex align-items-center justify-content-between mb-3">
+                <h6 className="fw-bold text-dark mb-0">Custom Tools ({(toolsConfig.custom_tools || []).length})</h6>
+              </div>
+
+              {(!toolsConfig.custom_tools || toolsConfig.custom_tools.length === 0) ? (
+                <div className="text-center py-4 border rounded-3 bg-light text-muted small">
+                  No custom tools added yet. Click &ldquo;+ Add New Tool&rdquo; to add a tool with Image, Title, and Description.
+                </div>
+              ) : (
+                <div className="d-flex flex-column gap-3">
+                  {toolsConfig.custom_tools.map((tool) => {
+                    const isEnabled = tool.enabled !== false;
+                    return (
+                      <div
+                        key={tool.id}
+                        className="border rounded-3 p-3 bg-white d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3"
+                      >
+                        <div className="d-flex align-items-center gap-3 min-w-0">
+                          {tool.image_url ? (
+                            <img
+                              src={tool.image_url}
+                              alt={tool.title}
+                              className="rounded border flex-shrink-0"
+                              style={{ width: '88px', height: '60px', objectFit: 'cover' }}
+                            />
+                          ) : (
+                            <div
+                              className="rounded border bg-light d-flex align-items-center justify-content-center flex-shrink-0 text-muted"
+                              style={{ width: '88px', height: '60px', fontSize: '1.5rem' }}
+                            >
+                              🛠️
+                            </div>
+                          )}
+                          <div className="min-w-0">
+                            <div className="d-flex align-items-center gap-2 mb-1 flex-wrap">
+                              <span
+                                className={`badge ${
+                                  isEnabled ? 'bg-success-subtle text-success' : 'bg-secondary-subtle text-secondary'
+                                }`}
+                              >
+                                {isEnabled ? 'Active' : 'Inactive'}
+                              </span>
+                            </div>
+                            <div className="fw-bold text-dark text-truncate">{tool.title}</div>
+                            <div className="text-muted small text-truncate" style={{ maxWidth: '520px' }}>
+                              {tool.description}
+                            </div>
+                          </div>
                         </div>
-                        <div className="d-flex align-items-center gap-2">
-                          <span
-                            className={`badge ${
-                              isEnabled ? 'bg-success-subtle text-success' : 'bg-secondary-subtle text-secondary'
-                            }`}
-                          >
-                            {isEnabled ? 'Enabled' : 'Disabled'}
-                          </span>
-                          <div className="form-check form-switch mb-0">
+
+                        <div className="d-flex align-items-center gap-2 flex-shrink-0">
+                          <div className="form-check form-switch mb-0 me-1" title="Toggle visibility">
                             <input
                               className="form-check-input"
                               type="checkbox"
                               checked={isEnabled}
-                              onChange={(e) =>
-                                setToolsConfig((prev) => ({
-                                  ...prev,
-                                  [meta.key]: { ...prev[meta.key], enabled: e.target.checked }
-                                }))
-                              }
+                              onChange={(e) => handleToggleCustomTool(tool.id, e.target.checked)}
                             />
+                          </div>
+                          <button
+                            type="button"
+                            className="btn btn-sm btn-outline-primary"
+                            onClick={() => openEditCustomTool(tool)}
+                          >
+                            ✏️ Edit
+                          </button>
+                          <button
+                            type="button"
+                            className="btn btn-sm btn-outline-danger"
+                            onClick={() => setDeleteToolTarget(tool)}
+                          >
+                            🗑️ Delete
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            {/* Built-in Interactive Tools */}
+            <div>
+              <h6 className="fw-bold text-dark mb-3">Built-in Interactive Labs</h6>
+              <div className="d-flex flex-column gap-3">
+                {[
+                  {
+                    key: 'unit_economics',
+                    name: 'Start-up Unit Economics & Runway Calculator',
+                    locationHint: 'Shown on Tools page',
+                    icon: '📊'
+                  },
+                  {
+                    key: 'ai_prompt_sandbox',
+                    name: 'Applied AI & Prompt Engineering Sandbox',
+                    locationHint: 'Shown on Home & Tools pages',
+                    icon: '🤖'
+                  },
+                  {
+                    key: 'certificate_verifier',
+                    name: 'Digital Certificate & Seal Authentication',
+                    locationHint: 'Shown on Home & Tools pages',
+                    icon: '🛡️'
+                  }
+                ].map((meta) => {
+                  const cfg = toolsConfig[meta.key] || {};
+                  const isEnabled = cfg.enabled !== false;
+                  return (
+                    <div
+                      key={meta.key}
+                      className="border rounded-3 p-3 bg-light d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3"
+                    >
+                      <div className="d-flex align-items-center gap-3 min-w-0">
+                        {cfg.image_url ? (
+                          <img
+                            src={cfg.image_url}
+                            alt={cfg.title || meta.name}
+                            className="rounded border flex-shrink-0 bg-white"
+                            style={{ width: '88px', height: '60px', objectFit: 'cover' }}
+                          />
+                        ) : (
+                          <div
+                            className="rounded border bg-white d-flex align-items-center justify-content-center flex-shrink-0"
+                            style={{ width: '88px', height: '60px', fontSize: '1.5rem' }}
+                          >
+                            {meta.icon}
+                          </div>
+                        )}
+                        <div className="min-w-0">
+                          <div className="d-flex align-items-center gap-2 mb-1 flex-wrap">
+                            {cfg.badge && <span className="badge bg-primary-subtle text-primary">{cfg.badge}</span>}
+                            <span
+                              className={`badge ${
+                                isEnabled ? 'bg-success-subtle text-success' : 'bg-secondary-subtle text-secondary'
+                              }`}
+                            >
+                              {isEnabled ? 'Enabled' : 'Disabled'}
+                            </span>
+                            <span className="text-muted extra-small">{meta.locationHint}</span>
+                          </div>
+                          <div className="fw-bold text-dark text-truncate">{cfg.title || meta.name}</div>
+                          <div className="text-muted small text-truncate" style={{ maxWidth: '520px' }}>
+                            {cfg.subtitle}
                           </div>
                         </div>
                       </div>
 
-                      <div className="row g-3">
-                        <div className="col-md-4">
-                          <label className="form-label small fw-semibold">Section Badge</label>
+                      <div className="d-flex align-items-center gap-2 flex-shrink-0">
+                        <div className="form-check form-switch mb-0 me-1" title="Enable / Disable tool">
                           <input
-                            type="text"
-                            className="form-control form-control-sm"
-                            value={cfg.badge || ''}
-                            onChange={(e) =>
-                              setToolsConfig((prev) => ({
-                                ...prev,
-                                [meta.key]: { ...prev[meta.key], badge: e.target.value }
-                              }))
-                            }
+                            className="form-check-input"
+                            type="checkbox"
+                            checked={isEnabled}
+                            onChange={(e) => handleToggleBuiltinTool(meta.key, e.target.checked)}
                           />
                         </div>
-                        <div className="col-md-8">
-                          <label className="form-label small fw-semibold">Tool Heading *</label>
-                          <input
-                            type="text"
-                            className="form-control form-control-sm"
-                            required
-                            value={cfg.title || ''}
-                            onChange={(e) =>
-                              setToolsConfig((prev) => ({
-                                ...prev,
-                                [meta.key]: { ...prev[meta.key], title: e.target.value }
-                              }))
-                            }
-                          />
-                        </div>
-                        <div className="col-12">
-                          <label className="form-label small fw-semibold">Subtitle / Description</label>
-                          <input
-                            type="text"
-                            className="form-control form-control-sm"
-                            value={cfg.subtitle || ''}
-                            onChange={(e) =>
-                              setToolsConfig((prev) => ({
-                                ...prev,
-                                [meta.key]: { ...prev[meta.key], subtitle: e.target.value }
-                              }))
-                            }
-                          />
-                        </div>
+                        <button
+                          type="button"
+                          className="btn btn-sm btn-outline-primary"
+                          onClick={() => openEditBuiltinTool(meta.key, meta.name)}
+                        >
+                          ✏️ Edit
+                        </button>
                       </div>
                     </div>
-                  </div>
-                );
-              })}
-            </div>
-
-            <div className="mt-4 pt-3 border-top text-end">
-              <button type="submit" className="btn btn-primary px-4 fw-semibold" disabled={saving}>
-                {saving ? 'Saving...' : 'Save Tools Configuration'}
-              </button>
+                  );
+                })}
+              </div>
             </div>
           </div>
-        </form>
+        </div>
       )}
 
       {/* TAB F: LANDING SECTION VISIBILITY */}
@@ -1456,6 +1639,182 @@ export default function AdminWebsiteManagementPage() {
                   onClick={handleConfirmDeleteSlide}
                 >
                   Delete Slide
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ADD / EDIT TOOL MODAL */}
+      {editingTool && (
+        <div className="modal show d-block" tabIndex="-1" style={{ backgroundColor: 'rgba(0,0,0,0.5)' }}>
+          <div className="modal-dialog modal-lg modal-dialog-centered">
+            <form className="modal-content border-0 shadow" onSubmit={handleSaveToolModal}>
+              <div className="modal-header">
+                <h5 className="modal-title fw-bold">
+                  {editingTool.mode === 'builtin'
+                    ? `Edit Tool: ${editingTool.label}`
+                    : (toolsConfig.custom_tools || []).some((t) => t.id === editingTool.id)
+                      ? 'Edit Tool'
+                      : 'Add New Tool'}
+                </h5>
+                <button
+                  type="button"
+                  className="btn-close"
+                  onClick={() => setEditingTool(null)}
+                />
+              </div>
+              <div className="modal-body p-4">
+                <div className="row g-3">
+                  <div className="col-md-7">
+                    <label className="form-label small fw-semibold">Upload Image</label>
+                    <input
+                      type="file"
+                      className="form-control"
+                      accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp"
+                      disabled={uploadingImage}
+                      onChange={(e) =>
+                        handleImageUpload(e.target.files?.[0], (url) =>
+                          setEditingTool((p) => ({ ...p, image_url: url }))
+                        )
+                      }
+                    />
+                    <div className="mt-2">
+                      <input
+                        type="text"
+                        className="form-control form-control-sm"
+                        placeholder="Or paste image URL (/uploads/website/... or https://...)"
+                        value={editingTool.image_url}
+                        onChange={(e) =>
+                          setEditingTool((p) => ({ ...p, image_url: e.target.value }))
+                        }
+                      />
+                    </div>
+                  </div>
+                  <div className="col-md-5 d-flex align-items-center justify-content-center">
+                    {editingTool.image_url ? (
+                      <img
+                        src={editingTool.image_url}
+                        alt={editingTool.title || 'Tool preview'}
+                        className="rounded border img-fluid"
+                        style={{ maxHeight: '110px', objectFit: 'cover' }}
+                      />
+                    ) : (
+                      <div className="border rounded bg-light text-muted small d-flex align-items-center justify-content-center w-100" style={{ height: '100px' }}>
+                        No image uploaded
+                      </div>
+                    )}
+                  </div>
+
+                  {editingTool.mode === 'builtin' && (
+                    <div className="col-12">
+                      <label className="form-label small fw-semibold">Section Badge</label>
+                      <input
+                        type="text"
+                        className="form-control"
+                        value={editingTool.badge || ''}
+                        onChange={(e) =>
+                          setEditingTool((p) => ({ ...p, badge: e.target.value }))
+                        }
+                      />
+                    </div>
+                  )}
+
+                  <div className="col-12">
+                    <label className="form-label small fw-semibold">Title *</label>
+                    <input
+                      type="text"
+                      className="form-control"
+                      required
+                      placeholder="Enter tool title..."
+                      value={editingTool.title}
+                      onChange={(e) =>
+                        setEditingTool((p) => ({ ...p, title: e.target.value }))
+                      }
+                    />
+                  </div>
+
+                  <div className="col-12">
+                    <label className="form-label small fw-semibold">Description *</label>
+                    <textarea
+                      rows={3}
+                      className="form-control"
+                      required
+                      placeholder="Describe what this tool does..."
+                      value={editingTool.description}
+                      onChange={(e) =>
+                        setEditingTool((p) => ({ ...p, description: e.target.value }))
+                      }
+                    />
+                  </div>
+
+                  <div className="col-12">
+                    <div className="form-check form-switch">
+                      <input
+                        className="form-check-input"
+                        type="checkbox"
+                        id="toolActiveSwitch"
+                        checked={editingTool.enabled !== false}
+                        onChange={(e) =>
+                          setEditingTool((p) => ({ ...p, enabled: e.target.checked }))
+                        }
+                      />
+                      <label className="form-check-label small fw-semibold" htmlFor="toolActiveSwitch">
+                        Active (Visible on public website)
+                      </label>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div className="modal-footer">
+                <button
+                  type="button"
+                  className="btn btn-outline-secondary"
+                  onClick={() => setEditingTool(null)}
+                >
+                  Cancel
+                </button>
+                <button type="submit" className="btn btn-primary fw-semibold" disabled={saving || uploadingImage}>
+                  {saving ? 'Saving...' : 'Save Tool'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* DELETE TOOL CONFIRMATION MODAL */}
+      {deleteToolTarget && (
+        <div className="modal show d-block" tabIndex="-1" style={{ backgroundColor: 'rgba(0,0,0,0.5)' }}>
+          <div className="modal-dialog modal-dialog-centered">
+            <div className="modal-content border-0 shadow">
+              <div className="modal-header">
+                <h5 className="modal-title fw-bold">Confirm Delete Tool</h5>
+                <button
+                  type="button"
+                  className="btn-close"
+                  onClick={() => setDeleteToolTarget(null)}
+                />
+              </div>
+              <div className="modal-body">
+                Are you sure you want to delete the tool{' '}
+                <strong>{deleteToolTarget.title}</strong>?
+              </div>
+              <div className="modal-footer">
+                <button
+                  type="button"
+                  className="btn btn-outline-secondary"
+                  onClick={() => setDeleteToolTarget(null)}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-danger"
+                  onClick={handleConfirmDeleteTool}
+                >
+                  Delete Tool
                 </button>
               </div>
             </div>

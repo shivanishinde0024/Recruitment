@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import SqaMedallion from './SqaMedallion';
@@ -27,6 +27,23 @@ export default function Header({
   const { user, logout } = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
+  // Prevent background body scroll when mobile overlay menu is open & close on ESC
+  useEffect(() => {
+    if (!mobileMenuOpen) {
+      document.body.style.overflow = '';
+      return undefined;
+    }
+    document.body.style.overflow = 'hidden';
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') setMobileMenuOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = '';
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [mobileMenuOpen]);
+
   const isNavActive = (href) => {
     if (href === '/') return pathname === '/';
     return pathname === href || pathname?.startsWith(`${href}/`);
@@ -50,12 +67,12 @@ export default function Header({
           <div id="header-logo-container" className="shrink-0 group-hover:scale-105 transition-transform">
             <SqaMedallion size="w-9 h-9 sm:w-10 sm:h-10 lg:w-11 lg:h-11" />
           </div>
-          <div className="shrink-0">
-            <div className="flex items-center gap-1.5 whitespace-nowrap">
-              <span className="text-base sm:text-lg font-black font-serif tracking-tight text-slate-900 whitespace-nowrap">
+          <div className="shrink-0 min-w-0">
+            <div className="flex items-center gap-1 sm:gap-1.5 whitespace-nowrap">
+              <span className="text-sm sm:text-lg font-black font-serif tracking-tight text-slate-900 whitespace-nowrap">
                 Success Quest
               </span>
-              <span className="text-[9px] sm:text-[10px] font-bold uppercase tracking-wider text-brand-teal px-1 sm:px-1.5 py-0.5 rounded bg-brand-teal/20 border border-brand-teal/40">
+              <span className="text-[8px] sm:text-[10px] font-bold uppercase tracking-wider text-brand-teal px-1 sm:px-1.5 py-0.5 rounded bg-brand-teal/20 border border-brand-teal/40">
                 Academy
               </span>
             </div>

@@ -74,6 +74,12 @@ class SqaService {
     const randomSuffix = Math.floor(1000 + Math.random() * 9000);
     const leadCode = `LEAD-${randomSuffix}`;
 
+    const trimmedCity = data.city ? data.city.trim() : '';
+    const trimmedGoals = data.goals ? data.goals.trim() : '';
+    const combinedGoals = trimmedCity
+      ? `City: ${trimmedCity}${trimmedGoals ? `\nMessage: ${trimmedGoals}` : ''}`
+      : trimmedGoals || null;
+
     const lead = await prisma.sqa_leads.create({
       data: {
         lead_code: leadCode,
@@ -82,7 +88,7 @@ class SqaService {
         phone: data.phone.trim(),
         service_category: data.serviceCategory.trim(),
         sub_stream: data.subStream ? data.subStream.trim() : '',
-        goals: data.goals ? data.goals.trim() : null,
+        goals: combinedGoals,
         status: 'NEW',
         ip_address: ip
       }
@@ -134,6 +140,8 @@ class SqaService {
         tokens.push('Start-up', 'Startup', 'Research');
       } else if (lower.includes('soft') || lower.includes('personality')) {
         tokens.push('Soft', 'Personality');
+      } else if (lower.includes('tool')) {
+        tokens.push('Tool', 'Tool Inquiry');
       }
 
       conditions.push({

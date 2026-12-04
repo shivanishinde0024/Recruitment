@@ -1,23 +1,77 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
+import Link from 'next/link';
 import SqaMedallion from './SqaMedallion';
 import api from '../../services/api';
 import { toast } from 'react-toastify';
-import { ShieldCheck, CheckCircle } from 'lucide-react';
+import { ShieldCheck, CheckCircle, ChevronLeft, ChevronRight, ArrowRight, Wrench } from 'lucide-react';
 
 export default function InteractiveLabs({
   includeUnitEconomics = true,
   onlyUnitEconomics = false,
+  onlyCustomTools = false,
   toolsConfig = null
 } = {}) {
   const tool1 = toolsConfig?.unit_economics || {};
   const tool2 = toolsConfig?.ai_prompt_sandbox || {};
   const tool3 = toolsConfig?.certificate_verifier || {};
+  const customTools = Array.isArray(toolsConfig?.custom_tools)
+    ? toolsConfig.custom_tools.filter((t) => t && t.enabled !== false)
+    : [];
 
-  const showTool1 = (includeUnitEconomics || onlyUnitEconomics) && tool1.enabled !== false;
-  const showTool2 = !onlyUnitEconomics && tool2.enabled !== false;
-  const showTool3 = !onlyUnitEconomics && tool3.enabled !== false;
+  const showTool1 = !onlyCustomTools && (includeUnitEconomics || onlyUnitEconomics) && tool1.enabled !== false;
+  const showTool2 = !onlyCustomTools && !onlyUnitEconomics && tool2.enabled !== false;
+  const showTool3 = !onlyCustomTools && !onlyUnitEconomics && tool3.enabled !== false;
+
+  // --- Custom Tools Carousel & Modals State ---
+  const toolsTrackRef = useRef(null);
+  const [descTool, setDescTool] = useState(null);
+  const [inquiryTool, setInquiryTool] = useState(null);
+  const [inquiryForm, setInquiryForm] = useState({
+    fullName: '',
+    email: '',
+    phone: '',
+    city: '',
+    goals: ''
+  });
+  const [submittingInquiry, setSubmittingInquiry] = useState(false);
+
+  const scrollToolsTrack = (delta) => {
+    if (toolsTrackRef.current) {
+      toolsTrackRef.current.scrollBy({ left: delta, behavior: 'smooth' });
+    }
+  };
+
+  const handleOpenToolInquiry = (toolTitle) => {
+    setInquiryTool(toolTitle);
+    setInquiryForm({ fullName: '', email: '', phone: '', city: '', goals: '' });
+  };
+
+  const handleSubmitToolInquiry = async (e) => {
+    e.preventDefault();
+    if (!inquiryTool) return;
+    setSubmittingInquiry(true);
+    try {
+      const res = await api.post('/sqa/leads', {
+        fullName: inquiryForm.fullName.trim(),
+        email: inquiryForm.email.trim(),
+        phone: inquiryForm.phone.trim(),
+        city: inquiryForm.city.trim(),
+        serviceCategory: 'Tool Inquiry',
+        subStream: inquiryTool,
+        goals: inquiryForm.goals.trim() || `Interested in ${inquiryTool}`
+      });
+      if (res.data?.success) {
+        toast.success(`Inquiry submitted for ${inquiryTool}!`);
+        setInquiryTool(null);
+      }
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to submit tool inquiry.');
+    } finally {
+      setSubmittingInquiry(false);
+    }
+  };
   // --- 1. Tool 1: Unit Economics ---
   const [cac, setCac] = useState(2500);
   const [ltv, setLtv] = useState(10000);
@@ -444,6 +498,282 @@ export default function InteractiveLabs({
           </div>
         </div>
       </div>
+      )}
+
+      {/* Custom Tools added via Admin Website Management */}
+      {!onlyUnitEconomics && (onlyCustomTools || customTools.length > 0) && (
+        <div className="space-y-6">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+            <div className="space-y-1.5">
+              <span className="text-xs font-bold uppercase tracking-widest text-brand-teal block">
+                Interactive Resources &amp; Tools
+              </span>
+              <h2 className="text-2xl sm:text-3xl font-serif font-black text-slate-900 mb-0">
+                Latest Tools &amp; Labs
+              </h2>
+              <p className="text-xs sm:text-sm text-slate-600 mb-0">
+                Explore newly added tools, calculators, and career utilities from Success Quest Academy.
+              </p>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              {customTools.length > 1 && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => scrollToolsTrack(-300)}
+                    aria-label="Scroll tools left"
+                    className="w-9 h-9 rounded-xl bg-white border border-slate-200 hover:border-teal-500 text-slate-700 flex items-center justify-center shadow-sm transition cursor-pointer"
+                  >
+                    <ChevronLeft className="w-4 h-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => scrollToolsTrack(300)}
+                    aria-label="Scroll tools right"
+                    className="w-9 h-9 rounded-xl bg-white border border-slate-200 hover:border-teal-500 text-slate-700 flex items-center justify-center shadow-sm transition cursor-pointer"
+                  >
+                    <ChevronRight className="w-4 h-4" />
+                  </button>
+                </>
+              )}
+              {onlyCustomTools && (
+                <Link
+                  href="/tools"
+                  className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold no-underline inline-flex items-center gap-1.5 transition"
+                >
+                  <span>View More</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </Link>
+              )}
+            </div>
+          </div>
+
+          {customTools.length === 0 ? (
+            <div className="bg-white border border-slate-200 rounded-2xl p-10 text-center shadow-sm">
+              <Wrench className="w-8 h-8 text-slate-300 mx-auto mb-2" />
+              <p className="text-sm font-semibold text-slate-700 mb-1">
+                No custom tools published yet.
+              </p>
+              <p className="text-xs text-slate-500 mb-0">
+                Add new tools from Admin → Website Management → Tools to showcase them here.
+              </p>
+            </div>
+          ) : (
+            <div
+              ref={toolsTrackRef}
+              className="flex gap-4 overflow-x-auto no-scrollbar scroll-smooth pb-2"
+            >
+              {customTools.map((tool) => (
+                <div
+                  key={tool.id}
+                  className="shrink-0 w-[250px] sm:w-[265px] bg-white border border-slate-200 hover:border-teal-500 rounded-2xl p-5 shadow-sm hover:shadow-md transition-all duration-200 flex flex-col items-center text-center gap-3 group"
+                >
+                  <div className="w-20 h-20 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-center justify-center p-2 overflow-hidden">
+                    {tool.image_url ? (
+                      <img
+                        src={tool.image_url}
+                        alt={tool.title}
+                        className="max-w-full max-h-full object-contain rounded-lg"
+                      />
+                    ) : (
+                      <Wrench className="w-8 h-8 text-teal-600" />
+                    )}
+                  </div>
+
+                  <div className="space-y-1 w-full">
+                    <h3 className="font-serif font-bold text-sm text-slate-900 group-hover:text-teal-700 transition truncate mb-0">
+                      {tool.title}
+                    </h3>
+                    <p className="text-[11px] text-slate-500 line-clamp-2 mb-0">
+                      {tool.description}
+                    </p>
+                  </div>
+
+                  <div className="mt-auto pt-3 border-t border-slate-100 w-full flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setDescTool(tool)}
+                      className="flex-1 py-2 px-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-[11px] transition border-0 cursor-pointer whitespace-nowrap"
+                    >
+                      View Description
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleOpenToolInquiry(tool.title)}
+                      className="flex-1 py-2 px-2.5 rounded-xl bg-brand-teal hover:brightness-110 text-white font-semibold text-[11px] transition border-0 cursor-pointer whitespace-nowrap"
+                    >
+                      Inquiry
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* View Tool Description Modal */}
+      {descTool && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm"
+          role="dialog"
+          aria-modal="true"
+        >
+          <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md max-h-[90vh] flex flex-col overflow-hidden">
+            <div className="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+              <h4 className="text-base font-serif font-bold text-slate-900 mb-0">Tool Details</h4>
+              <button
+                type="button"
+                onClick={() => setDescTool(null)}
+                className="text-slate-400 hover:text-slate-700 bg-transparent border-0 text-lg cursor-pointer"
+                aria-label="Close"
+              >
+                ✕
+              </button>
+            </div>
+            <div className="p-6 space-y-4 overflow-y-auto">
+              <div className="flex items-center gap-4">
+                <div className="w-16 h-16 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-center p-2 shrink-0 overflow-hidden">
+                  {descTool.image_url ? (
+                    <img
+                      src={descTool.image_url}
+                      alt={descTool.title}
+                      className="max-w-full max-h-full object-contain rounded-lg"
+                    />
+                  ) : (
+                    <Wrench className="w-7 h-7 text-teal-600" />
+                  )}
+                </div>
+                <h5 className="text-lg font-serif font-bold text-slate-900 mb-0">{descTool.title}</h5>
+              </div>
+              <p className="text-xs sm:text-sm text-slate-600 leading-relaxed whitespace-pre-line mb-0">
+                {descTool.description}
+              </p>
+            </div>
+            <div className="px-6 py-3 bg-slate-50 border-t border-slate-200 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setDescTool(null)}
+                className="px-4 py-2 rounded-lg border border-slate-300 text-slate-700 text-xs font-semibold bg-white cursor-pointer"
+              >
+                Close
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const title = descTool.title;
+                  setDescTool(null);
+                  handleOpenToolInquiry(title);
+                }}
+                className="px-4 py-2 rounded-lg bg-brand-teal hover:brightness-110 text-white text-xs font-semibold border-0 cursor-pointer"
+              >
+                Inquiry
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Tool Inquiry Modal (Name, Email, Contacts, City, Message) */}
+      {inquiryTool && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm"
+          role="dialog"
+          aria-modal="true"
+        >
+          <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md max-h-[90vh] flex flex-col overflow-hidden">
+            <div className="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+              <div>
+                <h4 className="text-base font-bold text-slate-900 mb-0">Tool Inquiry</h4>
+                <p className="text-xs text-teal-700 font-medium mb-0">{inquiryTool}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setInquiryTool(null)}
+                className="text-slate-400 hover:text-slate-700 bg-transparent border-0 text-lg cursor-pointer"
+                aria-label="Close"
+              >
+                ✕
+              </button>
+            </div>
+            <form onSubmit={handleSubmitToolInquiry} className="p-6 space-y-3 overflow-y-auto">
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">Name *</label>
+                <input
+                  type="text"
+                  required
+                  minLength={2}
+                  value={inquiryForm.fullName}
+                  onChange={(e) => setInquiryForm((p) => ({ ...p, fullName: e.target.value }))}
+                  placeholder="Enter your full name"
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:border-teal-600"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">Email *</label>
+                <input
+                  type="email"
+                  required
+                  value={inquiryForm.email}
+                  onChange={(e) => setInquiryForm((p) => ({ ...p, email: e.target.value }))}
+                  placeholder="you@example.com"
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:border-teal-600"
+                />
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">Contacts *</label>
+                  <input
+                    type="tel"
+                    required
+                    minLength={7}
+                    value={inquiryForm.phone}
+                    onChange={(e) => setInquiryForm((p) => ({ ...p, phone: e.target.value }))}
+                    placeholder="+91 9876543210"
+                    className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:border-teal-600"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">City *</label>
+                  <input
+                    type="text"
+                    required
+                    value={inquiryForm.city}
+                    onChange={(e) => setInquiryForm((p) => ({ ...p, city: e.target.value }))}
+                    placeholder="e.g. Pune"
+                    className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:border-teal-600"
+                  />
+                </div>
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">Message</label>
+                <textarea
+                  rows={3}
+                  value={inquiryForm.goals}
+                  onChange={(e) => setInquiryForm((p) => ({ ...p, goals: e.target.value }))}
+                  placeholder="Write your message or requirements..."
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:border-teal-600"
+                />
+              </div>
+              <div className="pt-2 flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setInquiryTool(null)}
+                  className="px-4 py-2 rounded-lg border border-slate-300 text-slate-700 text-xs font-semibold bg-white cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={submittingInquiry}
+                  className="px-4 py-2 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold border-0 cursor-pointer"
+                >
+                  {submittingInquiry ? 'Submitting...' : 'Submit Inquiry'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
       )}
     </section>
   );

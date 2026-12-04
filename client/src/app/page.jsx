@@ -154,9 +154,11 @@ export default function SqaLandingPage() {
               />
             )}
 
-            {/* 6. Interactive Calculators & Tools (Unit Economics moved to /startup-research) */}
+            {/* 6. Latest Added Tools Section (Built-in labs remain on /tools) */}
             {sections.tools_section !== false && (
-              <InteractiveLabs includeUnitEconomics={false} toolsConfig={config?.tools} />
+              <div className="border-t border-slate-200 bg-white/60">
+                <InteractiveLabs onlyCustomTools={true} toolsConfig={config?.tools} />
+              </div>
             )}
           </div>
         );
