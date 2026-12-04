@@ -89,6 +89,28 @@ const memoryUploader = multer({
   limits: { fileSize: 50 * 1024 * 1024 }
 });
 
+function createMemoryUploader(kind) {
+  const config = ALLOWED_CONFIG[kind] || ALLOWED_CONFIG.doc;
+  return multer({
+    storage: multer.memoryStorage(),
+    limits: {
+      fileSize: config.maxMb * 1024 * 1024
+    },
+    fileFilter: (req, file, cb) => {
+      const ext = path.extname(file.originalname).toLowerCase();
+      if (!config.exts.includes(ext)) {
+        return cb(
+          new ApiError(
+            400,
+            `File type '${ext}' is not permitted for ${kind}. Allowed types: ${config.exts.join(', ')}`
+          )
+        );
+      }
+      cb(null, true);
+    }
+  });
+}
+
 function createCompanyRegisterUploader() {
   const storage = multer.diskStorage({
     destination: (req, file, cb) => {
@@ -129,6 +151,7 @@ function createCompanyRegisterUploader() {
 
 module.exports = {
   createUploader,
+  createMemoryUploader,
   createCompanyRegisterUploader,
   memoryUploader,
   ALLOWED_CONFIG

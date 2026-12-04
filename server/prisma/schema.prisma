@@ -674,3 +674,12 @@ model sqa_certificates {
   @@index([code], map: "idx_sqa_cert_code")
 }
 
+model uploaded_files {
+  id         String   @id @db.VarChar(36)
+  filename   String   @db.VarChar(255)
+  mime_type  String   @db.VarChar(100)
+  size_bytes Int      @db.UnsignedInt
+  data       Bytes    @db.LongBlob
+  created_at DateTime @default(now()) @db.Timestamp(0)
+}
+

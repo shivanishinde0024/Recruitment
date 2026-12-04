@@ -10,6 +10,7 @@ function toPublicUploadUrl(rawPath) {
   const trimmed = rawPath.trim();
   if (!trimmed) return null;
   if (/^https?:\/\//i.test(trimmed)) return trimmed;
+  if (trimmed.startsWith('/api/')) return trimmed;
 
   const normalized = trimmed.replace(/\\/g, '/');
   const uploadsIdx = normalized.toLowerCase().lastIndexOf('uploads/');

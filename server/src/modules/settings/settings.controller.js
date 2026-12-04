@@ -1,7 +1,8 @@
+const { v4: uuidv4 } = require('uuid');
+const prisma = require('../../config/db');
 const settingsService = require('./settings.service');
 const { ok } = require('../../utils/response');
 const ApiError = require('../../utils/ApiError');
-const { toPublicUploadUrl } = require('../../utils/uploadUrl');
 
 async function getPublicWebsiteConfigHandler(req, res, next) {
   try {
@@ -14,10 +15,20 @@ async function getPublicWebsiteConfigHandler(req, res, next) {
 
 async function uploadWebsiteImageHandler(req, res, next) {
   try {
-    if (!req.file) {
+    if (!req.file || !req.file.buffer) {
       throw new ApiError(400, 'Please select an image file (PNG, JPG, JPEG, or WEBP)');
     }
-    const url = toPublicUploadUrl(req.file.path);
+    const id = uuidv4();
+    await prisma.uploaded_files.create({
+      data: {
+        id,
+        filename: req.file.originalname || 'image',
+        mime_type: req.file.mimetype || 'image/png',
+        size_bytes: req.file.size || req.file.buffer.length,
+        data: req.file.buffer
+      }
+    });
+    const url = `/api/v1/files/${id}`;
     return ok(res, { url, filename: req.file.originalname }, 'Image uploaded successfully');
   } catch (err) {
     next(err);

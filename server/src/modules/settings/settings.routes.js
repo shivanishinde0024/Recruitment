@@ -2,10 +2,10 @@ const express = require('express');
 const router = express.Router();
 
 const { authenticate, requireRole } = require('../../middleware/auth');
-const { createUploader } = require('../../middleware/upload');
+const { createMemoryUploader } = require('../../middleware/upload');
 const settingsController = require('./settings.controller');
 
-const websiteUploader = createUploader('website');
+const websiteUploader = createMemoryUploader('website');
 
 // Public Website Configuration (Hero slides, About Us, Contact, Section Visibility)
 router.get('/public', settingsController.getPublicWebsiteConfigHandler);
