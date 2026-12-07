@@ -1,7 +1,7 @@
 const express = require('express');
 const { authenticate, requireRole } = require('../../middleware/auth');
 const validate = require('../../middleware/validate');
-const { createUploader, createCompanyRegisterUploader } = require('../../middleware/upload');
+const { createUploader, createMemoryUploader, createCompanyRegisterUploader } = require('../../middleware/upload');
 const {
   companyRegisterSchema,
   companyVerifySchema,
@@ -11,7 +11,7 @@ const companiesController = require('./companies.controller');
 
 const router = express.Router();
 const docUploader = createUploader('doc');
-const logoUploader = createUploader('logo');
+const logoUploader = createMemoryUploader('logo');
 const registerUpload = createCompanyRegisterUploader().fields([
   { name: 'logo', maxCount: 1 },
   { name: 'gst_doc', maxCount: 1 },

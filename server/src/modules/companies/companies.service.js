@@ -1,4 +1,5 @@
 const bcrypt = require('bcrypt');
+const { v4: uuidv4 } = require('uuid');
 const prisma = require('../../config/db');
 const { BCRYPT_ROUNDS } = require('../../config/env');
 const ApiError = require('../../utils/ApiError');
@@ -727,9 +728,24 @@ async function updateCompanyLogo(id, file, currentUser, req = null) {
     throw new ApiError(403, 'You are not authorized to update this company logo');
   }
 
+  let storedLogoPath = file.path || null;
+  if (file.buffer) {
+    const fileId = uuidv4();
+    await prisma.uploaded_files.create({
+      data: {
+        id: fileId,
+        filename: file.originalname || 'company-logo.png',
+        mime_type: file.mimetype || 'image/png',
+        size_bytes: file.size || file.buffer.length,
+        data: file.buffer
+      }
+    });
+    storedLogoPath = `/api/v1/files/${fileId}`;
+  }
+
   const updated = await prisma.companies.update({
     where: { id: companyId },
-    data: { logo_path: file.path }
+    data: { logo_path: storedLogoPath }
   });
 
   await recordAudit({
@@ -738,7 +754,7 @@ async function updateCompanyLogo(id, file, currentUser, req = null) {
     moduleName: 'companies',
     recordId: companyId,
     oldValue: { logo_path: company.logo_path },
-    newValue: { logo_path: file.path },
+    newValue: { logo_path: storedLogoPath },
     req
   });
 

@@ -1,11 +1,11 @@
 'use client';
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import SqaMedallion from './SqaMedallion';
 import api from '../../services/api';
 import { toast } from 'react-toastify';
-import { ShieldCheck, CheckCircle, ChevronLeft, ChevronRight, ArrowRight, Wrench } from 'lucide-react';
+import { ShieldCheck, CheckCircle, ArrowRight, Wrench } from 'lucide-react';
 
 export default function InteractiveLabs({
   includeUnitEconomics = true,
@@ -24,8 +24,7 @@ export default function InteractiveLabs({
   const showTool2 = !onlyCustomTools && !onlyUnitEconomics && tool2.enabled !== false;
   const showTool3 = !onlyCustomTools && !onlyUnitEconomics && tool3.enabled !== false;
 
-  // --- Custom Tools Carousel & Modals State ---
-  const toolsTrackRef = useRef(null);
+  // --- Custom Tools Modals State ---
   const [descTool, setDescTool] = useState(null);
   const [inquiryTool, setInquiryTool] = useState(null);
   const [inquiryForm, setInquiryForm] = useState({
@@ -36,12 +35,6 @@ export default function InteractiveLabs({
     goals: ''
   });
   const [submittingInquiry, setSubmittingInquiry] = useState(false);
-
-  const scrollToolsTrack = (delta) => {
-    if (toolsTrackRef.current) {
-      toolsTrackRef.current.scrollBy({ left: delta, behavior: 'smooth' });
-    }
-  };
 
   const handleOpenToolInquiry = (toolTitle) => {
     setInquiryTool(toolTitle);
@@ -200,309 +193,309 @@ export default function InteractiveLabs({
     >
       {/* TOOL 1: START-UP UNIT ECONOMICS & RUNWAY CALCULATOR */}
       {showTool1 && (
-      <div>
-        <div className="text-center max-w-3xl mx-auto mb-10 space-y-2">
-          <span className="text-xs font-bold uppercase tracking-widest text-amber-500">
-            {tool1.badge || 'Interactive Lab 1'}
-          </span>
-          <h2 className="text-2xl sm:text-3xl font-serif font-black text-slate-900">
-            {tool1.title || 'Start-up Unit Economics & Runway Calculator'}
-          </h2>
-          <p className="text-xs text-slate-500 font-medium">
-            {tool1.subtitle || "Model your venture's CAC, LTV, payback period, and monthly burn runway in real-time."}
-          </p>
-        </div>
-
-        <div className="bg-white border border-slate-200 rounded-3xl shadow-sm p-6 sm:p-10 shadow-2xl space-y-8">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 p-4 rounded-2xl bg-slate-50 border border-slate-200">
-            <div>
-              <label className="text-xs font-bold text-slate-600 block mb-1">
-                Customer Acquisition Cost (CAC):{' '}
-                <span id="val-cac" className="text-amber-600 font-mono">
-                  ₹{Number(cac).toLocaleString('en-IN')}
-                </span>
-              </label>
-              <input
-                type="range"
-                id="input-cac"
-                min="500"
-                max="15000"
-                step="250"
-                value={cac}
-                onChange={(e) => setCac(Number(e.target.value))}
-                className="w-full accent-amber-500 cursor-pointer"
-              />
-            </div>
-
-            <div>
-              <label className="text-xs font-bold text-slate-600 block mb-1">
-                Customer Lifetime Value (LTV):{' '}
-                <span id="val-ltv" className="text-amber-600 font-mono">
-                  ₹{Number(ltv).toLocaleString('en-IN')}
-                </span>
-              </label>
-              <input
-                type="range"
-                id="input-ltv"
-                min="1000"
-                max="50000"
-                step="500"
-                value={ltv}
-                onChange={(e) => setLtv(Number(e.target.value))}
-                className="w-full accent-amber-500 cursor-pointer"
-              />
-            </div>
-
-            <div>
-              <label className="text-xs font-bold text-slate-600 block mb-1">
-                Available Cash Balance:{' '}
-                <span id="val-cash" className="text-amber-600 font-mono">
-                  ₹{Number(cash).toLocaleString('en-IN')}
-                </span>
-              </label>
-              <input
-                type="range"
-                id="input-cash"
-                min="200000"
-                max="5000000"
-                step="100000"
-                value={cash}
-                onChange={(e) => setCash(Number(e.target.value))}
-                className="w-full accent-amber-500 cursor-pointer"
-              />
-            </div>
-
-            <div>
-              <label className="text-xs font-bold text-slate-600 block mb-1">
-                Net Monthly Burn Rate:{' '}
-                <span id="val-burn" className="text-amber-600 font-mono">
-                  ₹{Number(burn).toLocaleString('en-IN')}
-                </span>
-              </label>
-              <input
-                type="range"
-                id="input-burn"
-                min="30000"
-                max="500000"
-                step="10000"
-                value={burn}
-                onChange={(e) => setBurn(Number(e.target.value))}
-                className="w-full accent-amber-500 cursor-pointer"
-              />
-            </div>
+        <div>
+          <div className="text-center max-w-3xl mx-auto mb-10 space-y-2">
+            <span className="text-xs font-bold uppercase tracking-widest text-amber-500">
+              {tool1.badge || 'Interactive Lab 1'}
+            </span>
+            <h2 className="text-2xl sm:text-3xl font-serif font-black text-slate-900">
+              {tool1.title || 'Start-up Unit Economics & Runway Calculator'}
+            </h2>
+            <p className="text-xs text-slate-500 font-medium">
+              {tool1.subtitle || "Model your venture's CAC, LTV, payback period, and monthly burn runway in real-time."}
+            </p>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
-            <div className="p-4 bg-slate-50 rounded-xl border border-slate-200">
-              <span className="text-slate-500 uppercase font-bold text-[10px] block">LTV : CAC Ratio</span>
-              <div id="res-ltv-cac" className={`text-2xl font-bold font-mono ${ratioColor} mt-1`}>
-                {ltvCacRatio}x
+          <div className="bg-white border border-slate-200 rounded-3xl shadow-sm p-6 sm:p-10 shadow-2xl space-y-8">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 p-4 rounded-2xl bg-slate-50 border border-slate-200">
+              <div>
+                <label className="text-xs font-bold text-slate-600 block mb-1">
+                  Customer Acquisition Cost (CAC):{' '}
+                  <span id="val-cac" className="text-amber-600 font-mono">
+                    ₹{Number(cac).toLocaleString('en-IN')}
+                  </span>
+                </label>
+                <input
+                  type="range"
+                  id="input-cac"
+                  min="500"
+                  max="15000"
+                  step="250"
+                  value={cac}
+                  onChange={(e) => setCac(Number(e.target.value))}
+                  className="w-full accent-amber-500 cursor-pointer"
+                />
               </div>
-              <p id="res-ltv-note" className="text-slate-500 text-[11px] mt-1">
-                {ltvNote}
-              </p>
+
+              <div>
+                <label className="text-xs font-bold text-slate-600 block mb-1">
+                  Customer Lifetime Value (LTV):{' '}
+                  <span id="val-ltv" className="text-amber-600 font-mono">
+                    ₹{Number(ltv).toLocaleString('en-IN')}
+                  </span>
+                </label>
+                <input
+                  type="range"
+                  id="input-ltv"
+                  min="1000"
+                  max="50000"
+                  step="500"
+                  value={ltv}
+                  onChange={(e) => setLtv(Number(e.target.value))}
+                  className="w-full accent-amber-500 cursor-pointer"
+                />
+              </div>
+
+              <div>
+                <label className="text-xs font-bold text-slate-600 block mb-1">
+                  Available Cash Balance:{' '}
+                  <span id="val-cash" className="text-amber-600 font-mono">
+                    ₹{Number(cash).toLocaleString('en-IN')}
+                  </span>
+                </label>
+                <input
+                  type="range"
+                  id="input-cash"
+                  min="200000"
+                  max="5000000"
+                  step="100000"
+                  value={cash}
+                  onChange={(e) => setCash(Number(e.target.value))}
+                  className="w-full accent-amber-500 cursor-pointer"
+                />
+              </div>
+
+              <div>
+                <label className="text-xs font-bold text-slate-600 block mb-1">
+                  Net Monthly Burn Rate:{' '}
+                  <span id="val-burn" className="text-amber-600 font-mono">
+                    ₹{Number(burn).toLocaleString('en-IN')}
+                  </span>
+                </label>
+                <input
+                  type="range"
+                  id="input-burn"
+                  min="30000"
+                  max="500000"
+                  step="10000"
+                  value={burn}
+                  onChange={(e) => setBurn(Number(e.target.value))}
+                  className="w-full accent-amber-500 cursor-pointer"
+                />
+              </div>
             </div>
 
-            <div className="p-4 bg-slate-50 rounded-xl border border-slate-200">
-              <span className="text-slate-500 uppercase font-bold text-[10px] block">Estimated Runway</span>
-              <div id="res-runway" className="text-2xl font-bold font-mono text-cyan-700 mt-1">
-                {runwayMonths} Months
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
+              <div className="p-4 bg-slate-50 rounded-xl border border-slate-200">
+                <span className="text-slate-500 uppercase font-bold text-[10px] block">LTV : CAC Ratio</span>
+                <div id="res-ltv-cac" className={`text-2xl font-bold font-mono ${ratioColor} mt-1`}>
+                  {ltvCacRatio}x
+                </div>
+                <p id="res-ltv-note" className="text-slate-500 text-[11px] mt-1">
+                  {ltvNote}
+                </p>
               </div>
-              <p className="text-slate-500 text-[11px] mt-1">Based on current cash balance and net burn rate.</p>
-            </div>
 
-            <div className="p-4 bg-slate-50 rounded-xl border border-slate-200">
-              <span className="text-slate-500 uppercase font-bold text-[10px] block">SQA Venture Module</span>
-              <div className="text-base font-bold font-mono text-slate-900 mt-1">Pillar 5: Phase 05</div>
-              <p className="text-slate-500 text-[11px] mt-1">
-                Unit economics modeling &amp; investor pitch preparation track.
-              </p>
+              <div className="p-4 bg-slate-50 rounded-xl border border-slate-200">
+                <span className="text-slate-500 uppercase font-bold text-[10px] block">Estimated Runway</span>
+                <div id="res-runway" className="text-2xl font-bold font-mono text-cyan-700 mt-1">
+                  {runwayMonths} Months
+                </div>
+                <p className="text-slate-500 text-[11px] mt-1">Based on current cash balance and net burn rate.</p>
+              </div>
+
+              <div className="p-4 bg-slate-50 rounded-xl border border-slate-200">
+                <span className="text-slate-500 uppercase font-bold text-[10px] block">SQA Venture Module</span>
+                <div className="text-base font-bold font-mono text-slate-900 mt-1">Pillar 5: Phase 05</div>
+                <p className="text-slate-500 text-[11px] mt-1">
+                  Unit economics modeling &amp; investor pitch preparation track.
+                </p>
+              </div>
             </div>
           </div>
         </div>
-      </div>
       )}
 
       {/* TOOL 2: APPLIED AI PROMPT ENGINEERING TESTER */}
       {showTool2 && (
-      <div>
-        <div className="text-center max-w-3xl mx-auto mb-10 space-y-2">
-          <span className="text-xs font-bold uppercase tracking-widest text-cyan-600">
-            {tool2.badge || 'Interactive Lab 2'}
-          </span>
-          <h2 className="text-2xl sm:text-3xl font-serif font-black text-slate-900">
-            {tool2.title || 'Applied AI & Prompt Engineering Sandbox'}
-          </h2>
-          <p className="text-xs text-slate-500 font-medium">
-            {tool2.subtitle || "Preview enterprise-grade prompt framework orchestration taught in SQA's Applied AI certification."}
-          </p>
-        </div>
-
-        <div className="bg-white border border-slate-200 rounded-3xl shadow-sm p-6 sm:p-8 space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div>
-              <label className="text-xs font-bold text-slate-600 block mb-1">Target Persona</label>
-              <select
-                id="prompt-role"
-                value={role}
-                onChange={(e) => setRole(e.target.value)}
-                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 font-medium"
-              >
-                <option value="Executive Career Coach">Executive Career Coach</option>
-                <option value="Venture Capital Analyst">Venture Capital Analyst</option>
-                <option value="Senior Technical Interviewer">Senior Technical Interviewer</option>
-              </select>
-            </div>
-
-            <div>
-              <label className="text-xs font-bold text-slate-600 block mb-1">Prompt Framework Pattern</label>
-              <select
-                id="prompt-pattern"
-                value={pattern}
-                onChange={(e) => setPattern(e.target.value)}
-                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 font-medium"
-              >
-                <option value="Chain-of-Thought (CoT)">Chain-of-Thought (CoT)</option>
-                <option value="Few-Shot Exemplar">Few-Shot Exemplar</option>
-                <option value="Role-Task-Constraint (RTC)">Role-Task-Constraint (RTC)</option>
-              </select>
-            </div>
-
-            <div>
-              <label className="text-xs font-bold text-slate-600 block mb-1">Business Context</label>
-              <select
-                id="prompt-context"
-                value={context}
-                onChange={(e) => setContext(e.target.value)}
-                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 font-medium"
-              >
-                <option value="FinTech Internship Interview Prep">FinTech Internship Interview Prep</option>
-                <option value="B2B SaaS Seed Pitch Evaluation">B2B SaaS Seed Pitch Evaluation</option>
-                <option value="ATS Resume Keyword Gap Audit">ATS Resume Keyword Gap Audit</option>
-              </select>
-            </div>
+        <div>
+          <div className="text-center max-w-3xl mx-auto mb-10 space-y-2">
+            <span className="text-xs font-bold uppercase tracking-widest text-cyan-600">
+              {tool2.badge || 'Interactive Lab 2'}
+            </span>
+            <h2 className="text-2xl sm:text-3xl font-serif font-black text-slate-900">
+              {tool2.title || 'Applied AI & Prompt Engineering Sandbox'}
+            </h2>
+            <p className="text-xs text-slate-500 font-medium">
+              {tool2.subtitle || "Preview enterprise-grade prompt framework orchestration taught in SQA's Applied AI certification."}
+            </p>
           </div>
 
-          <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 font-mono text-xs space-y-2">
-            <div className="flex items-center justify-between text-slate-600 border-b border-slate-200 pb-2">
-              <span className="font-semibold">Orchestrated Prompt Structure:</span>
-              <span className="text-cyan-700 font-bold text-[10px]">Applied AI Architecture</span>
+          <div className="bg-white border border-slate-200 rounded-3xl shadow-sm p-6 sm:p-8 space-y-4">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div>
+                <label className="text-xs font-bold text-slate-600 block mb-1">Target Persona</label>
+                <select
+                  id="prompt-role"
+                  value={role}
+                  onChange={(e) => setRole(e.target.value)}
+                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 font-medium"
+                >
+                  <option value="Executive Career Coach">Executive Career Coach</option>
+                  <option value="Venture Capital Analyst">Venture Capital Analyst</option>
+                  <option value="Senior Technical Interviewer">Senior Technical Interviewer</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="text-xs font-bold text-slate-600 block mb-1">Prompt Framework Pattern</label>
+                <select
+                  id="prompt-pattern"
+                  value={pattern}
+                  onChange={(e) => setPattern(e.target.value)}
+                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 font-medium"
+                >
+                  <option value="Chain-of-Thought (CoT)">Chain-of-Thought (CoT)</option>
+                  <option value="Few-Shot Exemplar">Few-Shot Exemplar</option>
+                  <option value="Role-Task-Constraint (RTC)">Role-Task-Constraint (RTC)</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="text-xs font-bold text-slate-600 block mb-1">Business Context</label>
+                <select
+                  id="prompt-context"
+                  value={context}
+                  onChange={(e) => setContext(e.target.value)}
+                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 font-medium"
+                >
+                  <option value="FinTech Internship Interview Prep">FinTech Internship Interview Prep</option>
+                  <option value="B2B SaaS Seed Pitch Evaluation">B2B SaaS Seed Pitch Evaluation</option>
+                  <option value="ATS Resume Keyword Gap Audit">ATS Resume Keyword Gap Audit</option>
+                </select>
+              </div>
             </div>
-            <pre
-              id="prompt-output"
-              className="text-emerald-800 whitespace-pre-wrap font-medium font-sans text-xs pt-1 leading-relaxed mb-0"
-            >
-              {promptOutput}
-            </pre>
+
+            <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 font-mono text-xs space-y-2">
+              <div className="flex items-center justify-between text-slate-600 border-b border-slate-200 pb-2">
+                <span className="font-semibold">Orchestrated Prompt Structure:</span>
+                <span className="text-cyan-700 font-bold text-[10px]">Applied AI Architecture</span>
+              </div>
+              <pre
+                id="prompt-output"
+                className="text-emerald-800 whitespace-pre-wrap font-medium font-sans text-xs pt-1 leading-relaxed mb-0"
+              >
+                {promptOutput}
+              </pre>
+            </div>
           </div>
         </div>
-      </div>
       )}
 
       {/* TOOL 3: DIGITAL CREDENTIAL & SEAL VALIDATOR */}
       {showTool3 && (
-      <div>
-        <div className="text-center max-w-3xl mx-auto mb-10 space-y-2">
-          <span className="text-xs font-bold uppercase tracking-widest text-emerald-600">
-            {tool3.badge || 'Verifiable Credentials'}
-          </span>
-          <h2 className="text-2xl sm:text-3xl font-serif font-black text-slate-900">
-            {tool3.title || 'Digital Certificate & Seal Authentication'}
-          </h2>
-          <p className="text-xs text-slate-500 font-medium">
-            {tool3.subtitle || 'Real-time credential lookup stamped with the official Success Quest Academy embossed seal.'}
-          </p>
-        </div>
-
-        <div className="bg-white border border-slate-200 rounded-3xl shadow-sm p-6 sm:p-10 shadow-2xl grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-          <div className="lg:col-span-5 space-y-4">
-            <h3 className="font-serif font-bold text-lg text-slate-900">Authenticate Graduate / Scholar Credential</h3>
-            <p className="text-xs text-slate-600 leading-relaxed">
-              Employers, venture investors, and academic institutions can verify certificates issued across SQA&apos;s Applied AI, Advanced Analytics, and Soft Skills masterclasses.
+        <div>
+          <div className="text-center max-w-3xl mx-auto mb-10 space-y-2">
+            <span className="text-xs font-bold uppercase tracking-widest text-emerald-600">
+              {tool3.badge || 'Verifiable Credentials'}
+            </span>
+            <h2 className="text-2xl sm:text-3xl font-serif font-black text-slate-900">
+              {tool3.title || 'Digital Certificate & Seal Authentication'}
+            </h2>
+            <p className="text-xs text-slate-500 font-medium">
+              {tool3.subtitle || 'Real-time credential lookup stamped with the official Success Quest Academy embossed seal.'}
             </p>
-            <div className="space-y-2">
-              <input
-                type="text"
-                id="cert-code-input"
-                value={certCode}
-                onChange={(e) => setCertCode(e.target.value)}
-                placeholder="Enter Certificate Code (e.g. SQA-2026-AI01)"
-                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-xs text-slate-800 font-mono uppercase outline-none focus:border-brand-teal"
-              />
-              <button
-                type="button"
-                onClick={handleVerify}
-                disabled={isVerifying}
-                className="w-full py-2.5 rounded-xl bg-gradient-to-r from-teal-600 to-emerald-600 hover:from-teal-700 hover:to-emerald-700 text-white font-bold text-xs transition-all shadow-sm hover:shadow-md flex items-center justify-center gap-2 border-0 cursor-pointer active:scale-[0.99]"
-              >
-                <ShieldCheck className="w-4 h-4" />
-                <span>{isVerifying ? 'Querying Ledger...' : 'Query Credential Ledger'}</span>
-              </button>
-            </div>
-            <div
-              id="cert-status-msg"
-              className="text-xs p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 flex items-center gap-2"
-            >
-              <CheckCircle className="w-4 h-4 text-emerald-600 shrink-0" />
-              <span>{statusMsg}</span>
-            </div>
           </div>
 
-          {/* Realistic Parchment Certificate with Embossed SQA Medallion */}
-          <div className="lg:col-span-7 flex justify-center">
-            <div className="w-full max-w-md bg-[#fcfaf4] text-slate-900 rounded-2xl p-6 sm:p-7 shadow-2xl border-4 border-double border-slate-700 relative font-serif">
-              <div className="text-center space-y-1 pb-3 border-b border-slate-300">
-                <div id="cert-seal-icon" className="flex justify-center mb-1">
-                  <SqaMedallion size="w-14 h-14" />
-                </div>
-                <h4 className="text-base font-black uppercase tracking-wide text-slate-900">
-                  Success Quest Academy
-                </h4>
-                <p className="text-[9px] uppercase tracking-widest text-[#0d9488] font-sans font-bold">
-                  Center for Advanced Professional Excellence
-                </p>
-              </div>
-
-              <div className="text-center my-4 space-y-2">
-                <p className="text-[11px] italic text-slate-600 font-sans">This certifies that</p>
-                <div
-                  id="cert-recipient-name"
-                  className="text-base font-bold text-slate-900 underline decoration-[#84a98c] underline-offset-4"
+          <div className="bg-white border border-slate-200 rounded-3xl shadow-sm p-6 sm:p-10 shadow-2xl grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+            <div className="lg:col-span-5 space-y-4">
+              <h3 className="font-serif font-bold text-lg text-slate-900">Authenticate Graduate / Scholar Credential</h3>
+              <p className="text-xs text-slate-600 leading-relaxed">
+                Employers, venture investors, and academic institutions can verify certificates issued across SQA&apos;s Applied AI, Advanced Analytics, and Soft Skills masterclasses.
+              </p>
+              <div className="space-y-2">
+                <input
+                  type="text"
+                  id="cert-code-input"
+                  value={certCode}
+                  onChange={(e) => setCertCode(e.target.value)}
+                  placeholder="Enter Certificate Code (e.g. SQA-2026-AI01)"
+                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-xs text-slate-800 font-mono uppercase outline-none focus:border-brand-teal"
+                />
+                <button
+                  type="button"
+                  onClick={handleVerify}
+                  disabled={isVerifying}
+                  className="w-full py-2.5 rounded-xl bg-gradient-to-r from-teal-600 to-emerald-600 hover:from-teal-700 hover:to-emerald-700 text-white font-bold text-xs transition-all shadow-sm hover:shadow-md flex items-center justify-center gap-2 border-0 cursor-pointer active:scale-[0.99]"
                 >
-                  {certData.recipient}
-                </div>
-                <p className="text-[10px] text-slate-700 font-sans max-w-xs mx-auto">
-                  has completed the advanced competency benchmark for
-                </p>
-                <div id="cert-course-name" className="text-xs font-bold text-[#142247] uppercase font-sans">
-                  {certData.course}
-                </div>
-                <p className="text-[9px] text-slate-600 font-sans">
-                  Awarded with <strong>{certData.grade}</strong>
-                </p>
+                  <ShieldCheck className="w-4 h-4" />
+                  <span>{isVerifying ? 'Querying Ledger...' : 'Query Credential Ledger'}</span>
+                </button>
               </div>
+              <div
+                id="cert-status-msg"
+                className="text-xs p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 flex items-center gap-2"
+              >
+                <CheckCircle className="w-4 h-4 text-emerald-600 shrink-0" />
+                <span>{statusMsg}</span>
+              </div>
+            </div>
 
-              <div className="pt-3 border-t border-slate-300 flex items-center justify-between text-[10px] font-sans">
-                <div>
-                  <div className="font-serif italic font-bold">Academic Dean</div>
-                  <div className="text-[8px] text-slate-500">Board of Examiners</div>
-                </div>
-                <div className="text-right">
-                  <div className="font-mono text-[9px] font-bold text-slate-800" id="cert-serial-display">
-                    ID: {certData.serial}
+            {/* Realistic Parchment Certificate with Embossed SQA Medallion */}
+            <div className="lg:col-span-7 flex justify-center">
+              <div className="w-full max-w-md bg-[#fcfaf4] text-slate-900 rounded-2xl p-6 sm:p-7 shadow-2xl border-4 border-double border-slate-700 relative font-serif">
+                <div className="text-center space-y-1 pb-3 border-b border-slate-300">
+                  <div id="cert-seal-icon" className="flex justify-center mb-1">
+                    <SqaMedallion size="w-14 h-14" />
                   </div>
-                  <div className="text-[8px] text-slate-500">Official Embossed Ledger</div>
+                  <h4 className="text-base font-black uppercase tracking-wide text-slate-900">
+                    Success Quest Academy
+                  </h4>
+                  <p className="text-[9px] uppercase tracking-widest text-[#0d9488] font-sans font-bold">
+                    Center for Advanced Professional Excellence
+                  </p>
+                </div>
+
+                <div className="text-center my-4 space-y-2">
+                  <p className="text-[11px] italic text-slate-600 font-sans">This certifies that</p>
+                  <div
+                    id="cert-recipient-name"
+                    className="text-base font-bold text-slate-900 underline decoration-[#84a98c] underline-offset-4"
+                  >
+                    {certData.recipient}
+                  </div>
+                  <p className="text-[10px] text-slate-700 font-sans max-w-xs mx-auto">
+                    has completed the advanced competency benchmark for
+                  </p>
+                  <div id="cert-course-name" className="text-xs font-bold text-[#142247] uppercase font-sans">
+                    {certData.course}
+                  </div>
+                  <p className="text-[9px] text-slate-600 font-sans">
+                    Awarded with <strong>{certData.grade}</strong>
+                  </p>
+                </div>
+
+                <div className="pt-3 border-t border-slate-300 flex items-center justify-between text-[10px] font-sans">
+                  <div>
+                    <div className="font-serif italic font-bold">Academic Dean</div>
+                    <div className="text-[8px] text-slate-500">Board of Examiners</div>
+                  </div>
+                  <div className="text-right">
+                    <div className="font-mono text-[9px] font-bold text-slate-800" id="cert-serial-display">
+                      ID: {certData.serial}
+                    </div>
+                    <div className="text-[8px] text-slate-500">Official Embossed Ledger</div>
+                  </div>
                 </div>
               </div>
             </div>
           </div>
         </div>
-      </div>
       )}
 
       {/* Custom Tools added via Admin Website Management */}
       {!onlyUnitEconomics && (onlyCustomTools || customTools.length > 0) && (
-        <div className="space-y-6">
+        <div className="space-y-8 max-w-7xl mx-auto">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
             <div className="space-y-1.5">
               <span className="text-xs font-bold uppercase tracking-widest text-brand-teal block">
@@ -515,28 +508,8 @@ export default function InteractiveLabs({
                 Explore newly added tools, calculators, and career utilities from Success Quest Academy.
               </p>
             </div>
-            <div className="flex items-center gap-2 shrink-0">
-              {customTools.length > 1 && (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => scrollToolsTrack(-300)}
-                    aria-label="Scroll tools left"
-                    className="w-9 h-9 rounded-xl bg-white border border-slate-200 hover:border-teal-500 text-slate-700 flex items-center justify-center shadow-sm transition cursor-pointer"
-                  >
-                    <ChevronLeft className="w-4 h-4" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => scrollToolsTrack(300)}
-                    aria-label="Scroll tools right"
-                    className="w-9 h-9 rounded-xl bg-white border border-slate-200 hover:border-teal-500 text-slate-700 flex items-center justify-center shadow-sm transition cursor-pointer"
-                  >
-                    <ChevronRight className="w-4 h-4" />
-                  </button>
-                </>
-              )}
-              {onlyCustomTools && (
+            {onlyCustomTools && (
+              <div className="shrink-0">
                 <Link
                   href="/tools"
                   className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold no-underline inline-flex items-center gap-1.5 transition"
@@ -544,12 +517,12 @@ export default function InteractiveLabs({
                   <span>View More</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </Link>
-              )}
-            </div>
+              </div>
+            )}
           </div>
 
           {customTools.length === 0 ? (
-            <div className="bg-white border border-slate-200 rounded-2xl p-10 text-center shadow-sm">
+            <div className="bg-white border border-[#E5E7EB] rounded-[16px] p-10 text-center shadow-[0_4px_12px_rgba(0,0,0,0.05)]">
               <Wrench className="w-8 h-8 text-slate-300 mx-auto mb-2" />
               <p className="text-sm font-semibold text-slate-700 mb-1">
                 No custom tools published yet.
@@ -559,222 +532,231 @@ export default function InteractiveLabs({
               </p>
             </div>
           ) : (
-            <div
-              ref={toolsTrackRef}
-              className="flex gap-4 overflow-x-auto no-scrollbar scroll-smooth pb-2"
-            >
-              {customTools.map((tool) => (
-                <div
-                  key={tool.id}
-                  className="shrink-0 w-[250px] sm:w-[265px] bg-white border border-slate-200 hover:border-teal-500 rounded-2xl p-5 shadow-sm hover:shadow-md transition-all duration-200 flex flex-col items-center text-center gap-3 group"
-                >
-                  <div className="w-20 h-20 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-center justify-center p-2 overflow-hidden">
-                    {tool.image_url ? (
-                      <img
-                        src={tool.image_url}
-                        alt={tool.title}
-                        className="max-w-full max-h-full object-contain rounded-lg"
-                      />
-                    ) : (
-                      <Wrench className="w-8 h-8 text-teal-600" />
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {customTools.map((tool) => (
+                  <article
+                    key={tool.id}
+                    className="w-full max-w-[370px] mx-auto h-full bg-white rounded-[16px] border border-[#E5E7EB] shadow-[0_4px_12px_rgba(0,0,0,0.05)] hover:-translate-y-1 hover:shadow-[0_12px_24px_rgba(0,0,0,0.09)] hover:border-[#D1D5DB] transition-all duration-200 p-[20px] flex flex-col text-left"
+                  >
+                      {/* 175px Product Image Container */}
+                      <div className="w-full h-[175px] rounded-[12px] bg-[#EBE6DD] flex items-center justify-center overflow-hidden">
+                        {tool.image_url ? (
+                          <img
+                            src={tool.image_url}
+                            alt={tool.title}
+                            className="max-w-full max-h-full object-contain"
+                          />
+                        ) : (
+                            <div className="w-12 h-12 rounded-xl bg-white/85 flex items-center justify-center shadow-xs">
+                              <Wrench className="w-6 h-6 text-[#005F5B]" />
+                            </div>
                     )}
-                  </div>
+                          </div>
 
-                  <div className="space-y-1 w-full">
-                    <h3 className="font-serif font-bold text-sm text-slate-900 group-hover:text-teal-700 transition truncate mb-0">
-                      {tool.title}
-                    </h3>
-                    <p className="text-[11px] text-slate-500 line-clamp-2 mb-0">
-                      {tool.description}
-                    </p>
-                  </div>
+                        {/* Category Badge */}
+                        <div className="mt-[12px] leading-none">
+                          <span className="inline-block bg-[#E6F4F1] text-[#005F5B] text-[11px] font-bold tracking-[0.05em] leading-none uppercase rounded-[6px] px-2.5 py-1">
+                            {tool.category || 'TOOL'}
+                          </span>
+                        </div>
 
-                  <div className="mt-auto pt-3 border-t border-slate-100 w-full flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setDescTool(tool)}
-                      className="flex-1 py-2 px-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-[11px] transition border-0 cursor-pointer whitespace-nowrap"
-                    >
-                      View Description
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleOpenToolInquiry(tool.title)}
-                      className="flex-1 py-2 px-2.5 rounded-xl bg-brand-teal hover:brightness-110 text-white font-semibold text-[11px] transition border-0 cursor-pointer whitespace-nowrap"
-                    >
-                      Inquiry
-                    </button>
-                  </div>
-                </div>
+                            {/* Product Title & Description */}
+                            <div className="flex-1">
+                              <h3 className="mt-[10px] font-sans text-[20px] font-bold text-[#111827] leading-snug line-clamp-2 text-left mb-0">
+                                {tool.title}
+                              </h3>
+                                <p className="mt-[6px] font-sans text-[14px] font-normal text-[#4B5563] leading-[1.5] line-clamp-3 text-left mb-0">
+                                  {tool.description}
+                                </p>
+                            </div>
+
+                              {/* Action Buttons */}
+                              <div className="mt-auto pt-[16px] flex items-center gap-[10px] w-full">
+                                <button
+                                  type="button"
+                                  onClick={() => setDescTool(tool)}
+                                  className="flex-1 h-[44px] px-3 rounded-[10px] bg-[#ECEEF2] hover:bg-[#E2E5EB] text-[#1F2937] text-[14px] font-medium leading-none transition-colors duration-200 border-0 cursor-pointer flex items-center justify-center text-center whitespace-nowrap"
+                                >
+                                  View Description
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleOpenToolInquiry(tool.title)}
+                                  className="flex-1 h-[44px] px-3 rounded-[10px] bg-[#005F5B] hover:bg-[#004A47] text-white text-[14px] font-medium leading-none transition-colors duration-200 border-0 cursor-pointer flex items-center justify-center text-center whitespace-nowrap"
+                                >
+                                  Inquiry
+                                </button>
+                              </div>
+                            </article>
               ))}
-            </div>
+                        </div>
           )}
-        </div>
+                      </div>
       )}
 
-      {/* View Tool Description Modal */}
-      {descTool && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm"
-          role="dialog"
-          aria-modal="true"
-        >
-          <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md max-h-[90vh] flex flex-col overflow-hidden">
-            <div className="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
-              <h4 className="text-base font-serif font-bold text-slate-900 mb-0">Tool Details</h4>
-              <button
-                type="button"
-                onClick={() => setDescTool(null)}
-                className="text-slate-400 hover:text-slate-700 bg-transparent border-0 text-lg cursor-pointer"
-                aria-label="Close"
-              >
-                ✕
-              </button>
-            </div>
-            <div className="p-6 space-y-4 overflow-y-auto">
-              <div className="flex items-center gap-4">
-                <div className="w-16 h-16 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-center p-2 shrink-0 overflow-hidden">
-                  {descTool.image_url ? (
-                    <img
-                      src={descTool.image_url}
-                      alt={descTool.title}
-                      className="max-w-full max-h-full object-contain rounded-lg"
-                    />
-                  ) : (
-                    <Wrench className="w-7 h-7 text-teal-600" />
-                  )}
-                </div>
-                <h5 className="text-lg font-serif font-bold text-slate-900 mb-0">{descTool.title}</h5>
-              </div>
-              <p className="text-xs sm:text-sm text-slate-600 leading-relaxed whitespace-pre-line mb-0">
-                {descTool.description}
-              </p>
-            </div>
-            <div className="px-6 py-3 bg-slate-50 border-t border-slate-200 flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setDescTool(null)}
-                className="px-4 py-2 rounded-lg border border-slate-300 text-slate-700 text-xs font-semibold bg-white cursor-pointer"
-              >
-                Close
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  const title = descTool.title;
-                  setDescTool(null);
-                  handleOpenToolInquiry(title);
-                }}
-                className="px-4 py-2 rounded-lg bg-brand-teal hover:brightness-110 text-white text-xs font-semibold border-0 cursor-pointer"
-              >
-                Inquiry
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+                      {/* View Tool Description Modal */}
+                      {descTool && (
+                        <div
+                          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm"
+                          role="dialog"
+                          aria-modal="true"
+                        >
+                          <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md max-h-[90vh] flex flex-col overflow-hidden">
+                            <div className="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+                              <h4 className="text-base font-serif font-bold text-slate-900 mb-0">Tool Details</h4>
+                              <button
+                                type="button"
+                                onClick={() => setDescTool(null)}
+                                className="text-slate-400 hover:text-slate-700 bg-transparent border-0 text-lg cursor-pointer"
+                                aria-label="Close"
+                              >
+                                ✕
+                              </button>
+                            </div>
+                            <div className="p-6 space-y-4 overflow-y-auto">
+                              <div className="flex items-center gap-4">
+                                <div className="w-16 h-16 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-center p-2 shrink-0 overflow-hidden">
+                                  {descTool.image_url ? (
+                                    <img
+                                      src={descTool.image_url}
+                                      alt={descTool.title}
+                                      className="max-w-full max-h-full object-contain rounded-lg"
+                                    />
+                                  ) : (
+                                    <Wrench className="w-7 h-7 text-teal-600" />
+                                  )}
+                                </div>
+                                <h5 className="text-lg font-serif font-bold text-slate-900 mb-0">{descTool.title}</h5>
+                              </div>
+                              <p className="text-xs sm:text-sm text-slate-600 leading-relaxed whitespace-pre-line mb-0">
+                                {descTool.description}
+                              </p>
+                            </div>
+                            <div className="px-6 py-3 bg-slate-50 border-t border-slate-200 flex justify-end gap-2">
+                              <button
+                                type="button"
+                                onClick={() => setDescTool(null)}
+                                className="px-4 py-2 rounded-lg border border-slate-300 text-slate-700 text-xs font-semibold bg-white cursor-pointer"
+                              >
+                                Close
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const title = descTool.title;
+                                  setDescTool(null);
+                                  handleOpenToolInquiry(title);
+                                }}
+                                className="px-4 py-2 rounded-lg bg-brand-teal hover:brightness-110 text-white text-xs font-semibold border-0 cursor-pointer"
+                              >
+                                Inquiry
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      )}
 
-      {/* Tool Inquiry Modal (Name, Email, Contacts, City, Message) */}
-      {inquiryTool && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm"
-          role="dialog"
-          aria-modal="true"
-        >
-          <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md max-h-[90vh] flex flex-col overflow-hidden">
-            <div className="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
-              <div>
-                <h4 className="text-base font-bold text-slate-900 mb-0">Tool Inquiry</h4>
-                <p className="text-xs text-teal-700 font-medium mb-0">{inquiryTool}</p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setInquiryTool(null)}
-                className="text-slate-400 hover:text-slate-700 bg-transparent border-0 text-lg cursor-pointer"
-                aria-label="Close"
-              >
-                ✕
-              </button>
-            </div>
-            <form onSubmit={handleSubmitToolInquiry} className="p-6 space-y-3 overflow-y-auto">
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">Name *</label>
-                <input
-                  type="text"
-                  required
-                  minLength={2}
-                  value={inquiryForm.fullName}
-                  onChange={(e) => setInquiryForm((p) => ({ ...p, fullName: e.target.value }))}
-                  placeholder="Enter your full name"
-                  className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:border-teal-600"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">Email *</label>
-                <input
-                  type="email"
-                  required
-                  value={inquiryForm.email}
-                  onChange={(e) => setInquiryForm((p) => ({ ...p, email: e.target.value }))}
-                  placeholder="you@example.com"
-                  className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:border-teal-600"
-                />
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Contacts *</label>
-                  <input
-                    type="tel"
-                    required
-                    minLength={7}
-                    value={inquiryForm.phone}
-                    onChange={(e) => setInquiryForm((p) => ({ ...p, phone: e.target.value }))}
-                    placeholder="+91 9876543210"
-                    className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:border-teal-600"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">City *</label>
-                  <input
-                    type="text"
-                    required
-                    value={inquiryForm.city}
-                    onChange={(e) => setInquiryForm((p) => ({ ...p, city: e.target.value }))}
-                    placeholder="e.g. Pune"
-                    className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:border-teal-600"
-                  />
-                </div>
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">Message</label>
-                <textarea
-                  rows={3}
-                  value={inquiryForm.goals}
-                  onChange={(e) => setInquiryForm((p) => ({ ...p, goals: e.target.value }))}
-                  placeholder="Write your message or requirements..."
-                  className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:border-teal-600"
-                />
-              </div>
-              <div className="pt-2 flex justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => setInquiryTool(null)}
-                  className="px-4 py-2 rounded-lg border border-slate-300 text-slate-700 text-xs font-semibold bg-white cursor-pointer"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={submittingInquiry}
-                  className="px-4 py-2 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold border-0 cursor-pointer"
-                >
-                  {submittingInquiry ? 'Submitting...' : 'Submit Inquiry'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-    </section>
-  );
+                      {/* Tool Inquiry Modal (Name, Email, Contacts, City, Message) */}
+                      {inquiryTool && (
+                        <div
+                          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm"
+                          role="dialog"
+                          aria-modal="true"
+                        >
+                          <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md max-h-[90vh] flex flex-col overflow-hidden">
+                            <div className="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+                              <div>
+                                <h4 className="text-base font-bold text-slate-900 mb-0">Tool Inquiry</h4>
+                                <p className="text-xs text-teal-700 font-medium mb-0">{inquiryTool}</p>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => setInquiryTool(null)}
+                                className="text-slate-400 hover:text-slate-700 bg-transparent border-0 text-lg cursor-pointer"
+                                aria-label="Close"
+                              >
+                                ✕
+                              </button>
+                            </div>
+                            <form onSubmit={handleSubmitToolInquiry} className="p-6 space-y-3 overflow-y-auto">
+                              <div>
+                                <label className="block text-xs font-semibold text-slate-700 mb-1">Name *</label>
+                                <input
+                                  type="text"
+                                  required
+                                  minLength={2}
+                                  value={inquiryForm.fullName}
+                                  onChange={(e) => setInquiryForm((p) => ({ ...p, fullName: e.target.value }))}
+                                  placeholder="Enter your full name"
+                                  className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:border-teal-600"
+                                />
+                              </div>
+                              <div>
+                                <label className="block text-xs font-semibold text-slate-700 mb-1">Email *</label>
+                                <input
+                                  type="email"
+                                  required
+                                  value={inquiryForm.email}
+                                  onChange={(e) => setInquiryForm((p) => ({ ...p, email: e.target.value }))}
+                                  placeholder="you@example.com"
+                                  className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:border-teal-600"
+                                />
+                              </div>
+                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div>
+                                  <label className="block text-xs font-semibold text-slate-700 mb-1">Contacts *</label>
+                                  <input
+                                    type="tel"
+                                    required
+                                    minLength={7}
+                                    value={inquiryForm.phone}
+                                    onChange={(e) => setInquiryForm((p) => ({ ...p, phone: e.target.value }))}
+                                    placeholder="+91 9876543210"
+                                    className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:border-teal-600"
+                                  />
+                                </div>
+                                <div>
+                                  <label className="block text-xs font-semibold text-slate-700 mb-1">City *</label>
+                                  <input
+                                    type="text"
+                                    required
+                                    value={inquiryForm.city}
+                                    onChange={(e) => setInquiryForm((p) => ({ ...p, city: e.target.value }))}
+                                    placeholder="e.g. Pune"
+                                    className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:border-teal-600"
+                                  />
+                                </div>
+                              </div>
+                              <div>
+                                <label className="block text-xs font-semibold text-slate-700 mb-1">Message</label>
+                                <textarea
+                                  rows={3}
+                                  value={inquiryForm.goals}
+                                  onChange={(e) => setInquiryForm((p) => ({ ...p, goals: e.target.value }))}
+                                  placeholder="Write your message or requirements..."
+                                  className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:border-teal-600"
+                                />
+                              </div>
+                              <div className="pt-2 flex justify-end gap-2">
+                                <button
+                                  type="button"
+                                  onClick={() => setInquiryTool(null)}
+                                  className="px-4 py-2 rounded-lg border border-slate-300 text-slate-700 text-xs font-semibold bg-white cursor-pointer"
+                                >
+                                  Cancel
+                                </button>
+                                <button
+                                  type="submit"
+                                  disabled={submittingInquiry}
+                                  className="px-4 py-2 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold border-0 cursor-pointer"
+                                >
+                                  {submittingInquiry ? 'Submitting...' : 'Submit Inquiry'}
+                                </button>
+                              </div>
+                            </form>
+                          </div>
+                        </div>
+                      )}
+                    </section>
+                    );
 }
