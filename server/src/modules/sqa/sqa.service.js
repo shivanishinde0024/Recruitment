@@ -341,6 +341,73 @@ class SqaService {
       }
     });
 
+    // Sync candidate to Candidates directory (and map to matching job if job_code is present)
+    try {
+      const uploaderUser = await prisma.users.findFirst({
+        where: { deleted_at: null },
+        orderBy: [{ role: 'asc' }, { id: 'asc' }],
+        select: { id: true }
+      });
+
+      if (uploaderUser) {
+        const normalizedEmail = data.email.trim().toLowerCase();
+        const normalizedPhone = data.phone.trim().slice(0, 20);
+        let candidate = await prisma.candidates.findFirst({
+          where: { email: normalizedEmail, deleted_at: null }
+        });
+
+        if (!candidate) {
+          candidate = await prisma.candidates.create({
+            data: {
+              name: data.fullName.trim().slice(0, 150),
+              email: normalizedEmail.slice(0, 190),
+              mobile: normalizedPhone,
+              current_designation: data.targetRole.trim().slice(0, 150),
+              summary: combinedStatement,
+              resume_path: (finalResumeUrl || 'website-application').slice(0, 255),
+              resume_original_name: file?.originalname ? file.originalname.slice(0, 255) : null,
+              uploaded_by: uploaderUser.id
+            }
+          });
+        } else if (finalResumeUrl) {
+          candidate = await prisma.candidates.update({
+            where: { id: candidate.id },
+            data: {
+              resume_path: finalResumeUrl.slice(0, 255),
+              resume_original_name: file?.originalname ? file.originalname.slice(0, 255) : candidate.resume_original_name,
+              current_designation: data.targetRole.trim().slice(0, 150)
+            }
+          });
+        }
+
+        const jobCodeMatch = data.targetRole.match(/\b(JOB-\d{4}-\d+)\b/i);
+        if (jobCodeMatch) {
+          const job = await prisma.jobs.findFirst({
+            where: { job_code: jobCodeMatch[1].toUpperCase(), deleted_at: null },
+            select: { id: true }
+          });
+          if (job) {
+            const existingMap = await prisma.job_candidates.findFirst({
+              where: { job_id: job.id, candidate_id: candidate.id, deleted_at: null }
+            });
+            if (!existingMap) {
+              await prisma.job_candidates.create({
+                data: {
+                  job_id: job.id,
+                  candidate_id: candidate.id,
+                  status: 'submitted',
+                  submitted_by: uploaderUser.id,
+                  remarks: `Applied via public portal (${appCode})`
+                }
+              });
+            }
+          }
+        }
+      }
+    } catch (syncErr) {
+      console.error('Candidate sync error during public application:', syncErr);
+    }
+
     return {
       id: appCode,
       dbId: String(app.id),

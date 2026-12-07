@@ -197,7 +197,7 @@ export default function CurrentOpeningsSection({
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search by role, company, skill, department, or city..."
+              placeholder="Search by role, skill, department, or city..."
               className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-10 pr-4 py-[8px] text-xs text-slate-800 placeholder:text-slate-400 outline-none focus:border-teal-700 transition"
             />
           </div>
@@ -327,19 +327,11 @@ export default function CurrentOpeningsSection({
                       >
                         {job.title}
                       </h3>
-                      <p className="text-[11.5px] text-slate-500 truncate mb-0">
-                        {job.company_id ? (
-                          <Link
-                            href={`/companies/${job.company_id}`}
-                            className="font-semibold text-teal-700 hover:underline no-underline"
-                          >
-                            {job.company_name}
-                          </Link>
-                        ) : (
-                          <span className="font-semibold text-teal-700">{job.company_name}</span>
-                        )}
-                        {deptOrCat && <span> • {deptOrCat}</span>}
-                      </p>
+                      {deptOrCat && (
+                        <p className="text-[11.5px] text-slate-500 truncate mb-0">
+                          {deptOrCat}
+                        </p>
+                      )}
                     </div>
                   </div>
 
@@ -494,11 +486,11 @@ export default function CurrentOpeningsSection({
                   <h3 className="font-serif font-bold text-xl text-slate-900 mb-0">
                     {selectedJob.title}
                   </h3>
-                  <p className="text-xs font-bold text-teal-700 mt-[2px] mb-0">
-                    {selectedJob.company_name}
-                    {(selectedJob.department || selectedJob.category) &&
-                      ` • ${[selectedJob.department, selectedJob.category].filter(Boolean).join(' / ')}`}
-                  </p>
+                  {(selectedJob.department || selectedJob.category) && (
+                    <p className="text-xs font-bold text-teal-700 mt-[2px] mb-0">
+                      {[selectedJob.department, selectedJob.category].filter(Boolean).join(' / ')}
+                    </p>
+                  )}
                 </div>
               </div>
             </div>

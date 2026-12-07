@@ -290,7 +290,7 @@ export default function InquiriesView({
               <tr className="extra-small text-muted text-uppercase">
                 <th scope="col" style={{ width: '10%' }}>ID</th>
                 <th scope="col" style={{ width: '22%' }}>Candidate / Contact</th>
-                <th scope="col" style={{ width: '26%' }}>Strategic Track &amp; Stream</th>
+                <th scope="col" style={{ width: '26%' }}>Course Title &amp; Category</th>
                 <th scope="col" style={{ width: '14%' }}>Submitted</th>
                 <th scope="col" style={{ width: '12%' }}>Status</th>
                 <th scope="col" style={{ width: '16%' }} className="text-end">Actions</th>
@@ -337,7 +337,7 @@ export default function InquiriesView({
                         </div>
                       </td>
 
-                      {/* Pillar / Stream */}
+                      {/* Course Title & Category */}
                       <td>
                         <div className="d-flex flex-column gap-1">
                           <div>
@@ -346,9 +346,14 @@ export default function InquiriesView({
                               {typeInfo.label}
                             </span>
                           </div>
+                          {lead.serviceCategory && (
+                            <span className="extra-small text-dark fw-medium">
+                              Category: {lead.serviceCategory}
+                            </span>
+                          )}
                           {lead.subStream && (
                             <span className="extra-small text-secondary fw-semibold">
-                              Track: {lead.subStream}
+                              Course / Title: {lead.subStream}
                             </span>
                           )}
                         </div>
@@ -460,11 +465,11 @@ export default function InquiriesView({
                       </a>
                     </div>
                     <div className="col-12 mt-2 pt-2 border-top">
-                      <span className="text-muted d-block">Strategic Academic Pillar:</span>
+                      <span className="text-muted d-block">Category / Strategic Pillar:</span>
                       <span className="fw-semibold text-dark">{selectedLead.serviceCategory}</span>
                     </div>
                     <div className="col-12">
-                      <span className="text-muted d-block">Focus Track / Milestone:</span>
+                      <span className="text-muted d-block">Course Title / Focus Track:</span>
                       <span className="fw-semibold text-emerald-800">{selectedLead.subStream || 'N/A'}</span>
                     </div>
                   </div>

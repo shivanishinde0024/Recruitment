@@ -151,6 +151,8 @@ export default function SqaLandingPage() {
                 onOpenApply={onOpenApply}
                 includeCurrentOpenings={false}
                 includeStartup={false}
+                coursesConfig={config?.courses}
+                singleEnquiryPerSection={true}
               />
             )}
 

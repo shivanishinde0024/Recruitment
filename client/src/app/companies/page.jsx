@@ -1,10 +1,9 @@
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
-import Link from 'next/link';
 import PublicLayout from '../../components/sqa/PublicLayout';
 import api from '../../services/api';
-import { Building2, Search, Briefcase, Globe, ArrowRight } from 'lucide-react';
+import { Building2, Search, Briefcase } from 'lucide-react';
 
 export default function PublicCompaniesPage() {
   const [companies, setCompanies] = useState([]);
@@ -53,7 +52,7 @@ export default function PublicCompaniesPage() {
                 Approved Hiring Partners ({filtered.length})
               </h2>
               <p className="text-xs text-slate-500 mb-0">
-                Click any company to view its profile and active job openings.
+                Explore approved corporate employers actively recruiting through our portal.
               </p>
             </div>
             <div className="relative w-full sm:w-80">
@@ -87,10 +86,9 @@ export default function PublicCompaniesPage() {
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
               {filtered.map((company) => (
-                <Link
+                <div
                   key={company.id}
-                  href={`/companies/${company.id}`}
-                  className="bg-white border border-slate-200 hover:border-teal-500 rounded-2xl p-5 shadow-sm hover:shadow-md transition flex flex-col justify-between gap-4 no-underline group"
+                  className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm transition flex flex-col justify-between gap-4"
                 >
                   <div className="flex flex-col items-center text-center gap-3">
                     <div className="w-20 h-20 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-center p-2 overflow-hidden">
@@ -105,7 +103,7 @@ export default function PublicCompaniesPage() {
                       )}
                     </div>
                     <div>
-                      <h3 className="font-serif font-bold text-base text-slate-900 group-hover:text-teal-700 transition mb-0.5">
+                      <h3 className="font-serif font-bold text-base text-slate-900 mb-0.5">
                         {company.company_name}
                       </h3>
                       {company.industry && (
@@ -119,18 +117,13 @@ export default function PublicCompaniesPage() {
                     </div>
                   </div>
 
-                  <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
-                    <span className="inline-flex items-center gap-1 font-semibold text-teal-700">
+                  <div className="pt-3 border-t border-slate-100 flex items-center justify-center text-xs">
+                    <span className="inline-flex items-center gap-1.5 font-semibold text-teal-700">
                       <Briefcase className="w-3.5 h-3.5" />
                       {company.open_jobs_count || 0} Open
                     </span>
-                    <span className="inline-flex items-center gap-1 text-slate-500 group-hover:text-teal-700 font-semibold">
-                      {company.website ? <Globe className="w-3.5 h-3.5" /> : null}
-                      <span>View</span>
-                      <ArrowRight className="w-3.5 h-3.5" />
-                    </span>
                   </div>
-                </Link>
+                </div>
               ))}
             </div>
           )}

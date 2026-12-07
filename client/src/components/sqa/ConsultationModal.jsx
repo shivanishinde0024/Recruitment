@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import api from '../../services/api';
 import { toast } from 'react-toastify';
 import { X, Send } from 'lucide-react';
@@ -8,7 +8,7 @@ import { X, Send } from 'lucide-react';
 export default function ConsultationModal({
   isOpen,
   onClose,
-  initialPillar = 'Pillar 1: Career Roadmap',
+  initialPillar = 'Career Roadmap',
   initialTrack = 'General Diagnostic',
   onLeadAdded
 }) {
@@ -19,6 +19,13 @@ export default function ConsultationModal({
   const [subStream, setSubStream] = useState(initialTrack);
   const [message, setMessage] = useState('');
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (isOpen) {
+      setServiceCategory(initialPillar || 'Career Roadmap');
+      setSubStream(initialTrack || '');
+    }
+  }, [isOpen, initialPillar, initialTrack]);
 
   if (!isOpen) return null;
 
@@ -135,7 +142,7 @@ export default function ConsultationModal({
           </div>
 
           <div>
-            <label className="text-slate-700 font-semibold block mb-1">Primary Pillar of Interest</label>
+            <label className="text-slate-700 font-semibold block mb-1">Course Category</label>
             <select
               id="lead-category"
               value={serviceCategory}
@@ -151,7 +158,7 @@ export default function ConsultationModal({
           </div>
 
           <div>
-            <label className="text-slate-700 font-semibold block mb-1">Target Program / Track Detail</label>
+            <label className="text-slate-700 font-semibold block mb-1">Course Title / Program</label>
             <input
               type="text"
               id="lead-detail"

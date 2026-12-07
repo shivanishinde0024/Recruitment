@@ -148,10 +148,9 @@ export default function CompaniesCarousel({ showHeader = true, compact = false }
           className="flex gap-4 overflow-x-auto no-scrollbar pb-2"
         >
           {(companies.length > 1 ? [...companies, ...companies] : companies).map((company, idx) => (
-            <Link
+            <div
               key={`${company.id}-${idx}`}
-              href={`/companies/${company.id}`}
-              className="shrink-0 w-[230px] sm:w-[250px] bg-white border border-slate-200 hover:border-teal-500 rounded-2xl p-5 shadow-sm hover:shadow-md transition-all duration-200 flex flex-col items-center text-center gap-3 no-underline group"
+              className="shrink-0 w-[230px] sm:w-[250px] bg-white border border-slate-200 rounded-2xl p-5 shadow-sm transition-all duration-200 flex flex-col items-center text-center gap-3"
             >
               <div className="w-20 h-20 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-center justify-center p-2 overflow-hidden">
                 {company.logo_url ? (
@@ -166,7 +165,7 @@ export default function CompaniesCarousel({ showHeader = true, compact = false }
               </div>
 
               <div className="space-y-1 w-full">
-                <h3 className="font-serif font-bold text-sm text-slate-900 group-hover:text-teal-700 transition truncate mb-0">
+                <h3 className="font-serif font-bold text-sm text-slate-900 truncate mb-0">
                   {company.company_name}
                 </h3>
                 {company.industry && (
@@ -181,7 +180,7 @@ export default function CompaniesCarousel({ showHeader = true, compact = false }
                   {company.open_jobs_count === 1 ? 'Open Role' : 'Open Roles'}
                 </span>
               </div>
-            </Link>
+            </div>
           ))}
         </div>
       )}

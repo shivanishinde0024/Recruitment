@@ -5,12 +5,14 @@ import Link from 'next/link';
 import api from '../../../services/api';
 import { toast } from 'react-toastify';
 import StatusBadge from '../../../components/ui/StatusBadge';
+import { COURSE_CATEGORIES, BUILTIN_COURSES } from '../../../config/defaultCourses';
 
 const TABS = [
   { id: 'slider', label: 'Hero Slider', icon: '🖼️' },
   { id: 'about', label: 'About Us', icon: 'ℹ️' },
   { id: 'companies', label: 'Companies & Logos', icon: '🏢' },
   { id: 'contact', label: 'Contact Info', icon: '📞' },
+  { id: 'courses', label: 'Courses', icon: '📚' },
   { id: 'tools', label: 'Tools', icon: '🛠️' },
   { id: 'sections', label: 'Landing Sections', icon: '🧩' }
 ];
@@ -122,6 +124,11 @@ export default function AdminWebsiteManagementPage() {
   const [editingTool, setEditingTool] = useState(null);
   const [deleteToolTarget, setDeleteToolTarget] = useState(null);
 
+  // G. Courses Management State
+  const [coursesConfig, setCoursesConfig] = useState({ builtin_overrides: {}, custom_courses: [] });
+  const [editingCourse, setEditingCourse] = useState(null);
+  const [deleteCourseTarget, setDeleteCourseTarget] = useState(null);
+
   const loadSettings = useCallback(async () => {
     setLoading(true);
     try {
@@ -182,6 +189,17 @@ export default function AdminWebsiteManagementPage() {
             certificate_verifier: { ...prev.certificate_verifier, ...(parsedTools.certificate_verifier || {}) },
             custom_tools: Array.isArray(parsedTools.custom_tools) ? parsedTools.custom_tools : []
           }));
+        }
+
+        const parsedCourses = safeJson(s.courses_config, null);
+        if (parsedCourses && typeof parsedCourses === 'object') {
+          setCoursesConfig({
+            builtin_overrides:
+              parsedCourses.builtin_overrides && typeof parsedCourses.builtin_overrides === 'object'
+                ? parsedCourses.builtin_overrides
+                : {},
+            custom_courses: Array.isArray(parsedCourses.custom_courses) ? parsedCourses.custom_courses : []
+          });
         }
       }
     } catch (err) {
@@ -413,6 +431,143 @@ export default function AdminWebsiteManagementPage() {
     setToolsConfig(nextToolsConfig);
     setDeleteToolTarget(null);
     await persistSettings({ tools_config: JSON.stringify(nextToolsConfig) }, 'Tool deleted!');
+  };
+
+  // --- Courses Helpers ---
+  const openNewCourse = () => {
+    setEditingCourse({
+      mode: 'custom',
+      id: `course-${Date.now()}`,
+      category: COURSE_CATEGORIES[0],
+      title: '',
+      badge: '',
+      image_url: '',
+      description: '',
+      highlightsText: '',
+      enabled: true
+    });
+  };
+
+  const openEditCourse = (course) => {
+    setEditingCourse({
+      mode: 'custom',
+      id: course.id,
+      category: course.category || COURSE_CATEGORIES[0],
+      title: course.title || '',
+      badge: course.badge || '',
+      image_url: course.image_url || '',
+      description: course.description || '',
+      highlightsText: Array.isArray(course.highlights) ? course.highlights.join('\n') : '',
+      enabled: course.enabled !== false
+    });
+  };
+
+  const openEditBuiltinCourse = (course) => {
+    const ov = coursesConfig.builtin_overrides?.[course.id] || {};
+    const merged = { ...course, ...ov };
+    setEditingCourse({
+      mode: 'builtin',
+      id: course.id,
+      category: course.category,
+      title: merged.title || '',
+      badge: merged.badge || '',
+      image_url: merged.image_url || '',
+      description: merged.description || '',
+      highlightsText: Array.isArray(merged.highlights) ? merged.highlights.join('\n') : '',
+      enabled: merged.enabled !== false
+    });
+  };
+
+  const handleSaveCourseModal = async (e) => {
+    e.preventDefault();
+    if (!editingCourse) return;
+    if (!editingCourse.title?.trim() || !editingCourse.description?.trim()) {
+      toast.warning('Course title and description are required.');
+      return;
+    }
+
+    const highlights = (editingCourse.highlightsText || '')
+      .split('\n')
+      .map((line) => line.trim())
+      .filter(Boolean);
+
+    let nextConfig = coursesConfig;
+
+    if (editingCourse.mode === 'builtin') {
+      nextConfig = {
+        ...coursesConfig,
+        builtin_overrides: {
+          ...(coursesConfig.builtin_overrides || {}),
+          [editingCourse.id]: {
+            title: editingCourse.title.trim(),
+            badge: (editingCourse.badge || '').trim(),
+            image_url: editingCourse.image_url || '',
+            description: editingCourse.description.trim(),
+            highlights,
+            enabled: editingCourse.enabled !== false
+          }
+        }
+      };
+    } else {
+      const list = Array.isArray(coursesConfig.custom_courses) ? coursesConfig.custom_courses : [];
+      const exists = list.some((c) => c.id === editingCourse.id);
+
+      const newCourseObj = {
+        id: editingCourse.id,
+        category: editingCourse.category || COURSE_CATEGORIES[0],
+        title: editingCourse.title.trim(),
+        badge: (editingCourse.badge || '').trim(),
+        image_url: editingCourse.image_url || '',
+        description: editingCourse.description.trim(),
+        highlights,
+        enabled: editingCourse.enabled !== false
+      };
+
+      const updated = exists
+        ? list.map((c) => (c.id === editingCourse.id ? newCourseObj : c))
+        : [newCourseObj, ...list];
+
+      nextConfig = { ...coursesConfig, custom_courses: updated };
+    }
+
+    setCoursesConfig(nextConfig);
+    setEditingCourse(null);
+    await persistSettings({ courses_config: JSON.stringify(nextConfig) }, 'Courses saved!');
+  };
+
+  const handleToggleBuiltinCourse = async (courseId, checked) => {
+    const existing = coursesConfig.builtin_overrides?.[courseId] || {};
+    const nextConfig = {
+      ...coursesConfig,
+      builtin_overrides: {
+        ...(coursesConfig.builtin_overrides || {}),
+        [courseId]: { ...existing, enabled: checked }
+      }
+    };
+    setCoursesConfig(nextConfig);
+    await persistSettings({ courses_config: JSON.stringify(nextConfig) }, 'Course status updated!');
+  };
+
+  const handleToggleCourse = async (courseId, checked) => {
+    const list = Array.isArray(coursesConfig.custom_courses) ? coursesConfig.custom_courses : [];
+    const nextConfig = {
+      ...coursesConfig,
+      custom_courses: list.map((c) => (c.id === courseId ? { ...c, enabled: checked } : c))
+    };
+    setCoursesConfig(nextConfig);
+    await persistSettings({ courses_config: JSON.stringify(nextConfig) }, 'Course status updated!');
+  };
+
+  const handleConfirmDeleteCourse = async () => {
+    if (!deleteCourseTarget) return;
+    const list = Array.isArray(coursesConfig.custom_courses) ? coursesConfig.custom_courses : [];
+    const nextConfig = {
+      ...coursesConfig,
+      custom_courses: list.filter((c) => c.id !== deleteCourseTarget.id)
+    };
+    setCoursesConfig(nextConfig);
+    setDeleteCourseTarget(null);
+    await persistSettings({ courses_config: JSON.stringify(nextConfig) }, 'Course deleted!');
   };
 
   // --- Company Helpers ---
@@ -1123,6 +1278,187 @@ export default function AdminWebsiteManagementPage() {
         </form>
       )}
 
+      {/* TAB: COURSES MANAGEMENT */}
+      {activeTab === 'courses' && (
+        <div className="d-flex flex-column gap-4">
+          <div className="card shadow-sm border-0 rounded-4 p-4">
+            <div className="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+              <div>
+                <h5 className="fw-bold mb-1">Courses &amp; Programs Management</h5>
+                <p className="text-muted small mb-0">
+                  Add new courses under available categories (Career Roadmap, Professional Skill Certifications, Personality Development &amp; Soft skills, Corporate Internship &amp; placement support).
+                </p>
+              </div>
+              <div className="d-flex gap-2 flex-wrap">
+                <Link href="/courses" target="_blank" className="btn btn-outline-primary btn-sm">
+                  ↗ Preview Courses Page
+                </Link>
+                <button
+                  type="button"
+                  className="btn btn-primary btn-sm fw-semibold"
+                  onClick={openNewCourse}
+                >
+                  + Add New Course
+                </button>
+              </div>
+            </div>
+
+            {(!coursesConfig.custom_courses || coursesConfig.custom_courses.length === 0) ? (
+              <div className="text-center py-4 border rounded-3 bg-light text-muted small mb-4">
+                No custom courses added yet. Click &ldquo;+ Add New Course&rdquo; to publish a new course under any category.
+              </div>
+            ) : (
+              <div className="d-flex flex-column gap-3 mb-4">
+                {coursesConfig.custom_courses.map((course) => {
+                  const isEnabled = course.enabled !== false;
+                  return (
+                    <div
+                      key={course.id}
+                      className="border rounded-3 p-3 bg-white d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3"
+                    >
+                      <div className="d-flex align-items-center gap-3 min-w-0">
+                        {course.image_url ? (
+                          <img
+                            src={course.image_url}
+                            alt={course.title}
+                            className="rounded border flex-shrink-0"
+                            style={{ width: '88px', height: '60px', objectFit: 'cover' }}
+                          />
+                        ) : (
+                          <div
+                            className="rounded border bg-light d-flex align-items-center justify-content-center flex-shrink-0 text-muted"
+                            style={{ width: '88px', height: '60px', fontSize: '1.5rem' }}
+                          >
+                            📚
+                          </div>
+                        )}
+                        <div className="min-w-0">
+                          <div className="d-flex align-items-center gap-2 mb-1 flex-wrap">
+                            <span className="badge bg-primary-subtle text-primary">{course.category}</span>
+                            {course.badge && (
+                              <span className="badge bg-info-subtle text-info-emphasis">{course.badge}</span>
+                            )}
+                            <span
+                              className={`badge ${
+                                isEnabled ? 'bg-success-subtle text-success' : 'bg-secondary-subtle text-secondary'
+                              }`}
+                            >
+                              {isEnabled ? 'Active' : 'Inactive'}
+                            </span>
+                          </div>
+                          <div className="fw-bold text-dark text-truncate">{course.title}</div>
+                          <div className="text-muted small text-truncate" style={{ maxWidth: '520px' }}>
+                            {course.description}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="d-flex align-items-center gap-2 flex-shrink-0">
+                        <div className="form-check form-switch mb-0 me-1" title="Toggle visibility">
+                          <input
+                            className="form-check-input"
+                            type="checkbox"
+                            checked={isEnabled}
+                            onChange={(e) => handleToggleCourse(course.id, e.target.checked)}
+                          />
+                        </div>
+                        <button
+                          type="button"
+                          className="btn btn-sm btn-outline-primary"
+                          onClick={() => openEditCourse(course)}
+                        >
+                          ✏️ Edit
+                        </button>
+                        <button
+                          type="button"
+                          className="btn btn-sm btn-outline-danger"
+                          onClick={() => setDeleteCourseTarget(course)}
+                        >
+                          🗑️ Delete
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            {/* Built-in Courses (Editable) */}
+            <div>
+              <h6 className="fw-bold text-dark mb-3">Built-in Courses ({BUILTIN_COURSES.length})</h6>
+              <div className="d-flex flex-column gap-3">
+                {BUILTIN_COURSES.map((base) => {
+                  const ov = coursesConfig.builtin_overrides?.[base.id] || {};
+                  const course = { ...base, ...ov };
+                  const isEnabled = course.enabled !== false;
+                  return (
+                    <div
+                      key={base.id}
+                      className="border rounded-3 p-3 bg-light d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3"
+                    >
+                      <div className="d-flex align-items-center gap-3 min-w-0">
+                        {course.image_url ? (
+                          <img
+                            src={course.image_url}
+                            alt={course.title}
+                            className="rounded border flex-shrink-0 bg-white"
+                            style={{ width: '88px', height: '60px', objectFit: 'cover' }}
+                          />
+                        ) : (
+                          <div
+                            className="rounded border bg-white d-flex align-items-center justify-content-center flex-shrink-0 text-muted"
+                            style={{ width: '88px', height: '60px', fontSize: '1.5rem' }}
+                          >
+                            🎓
+                          </div>
+                        )}
+                        <div className="min-w-0">
+                          <div className="d-flex align-items-center gap-2 mb-1 flex-wrap">
+                            <span className="badge bg-primary-subtle text-primary">{base.category}</span>
+                            {course.badge && (
+                              <span className="badge bg-info-subtle text-info-emphasis">{course.badge}</span>
+                            )}
+                            <span
+                              className={`badge ${
+                                isEnabled ? 'bg-success-subtle text-success' : 'bg-secondary-subtle text-secondary'
+                              }`}
+                            >
+                              {isEnabled ? 'Enabled' : 'Disabled'}
+                            </span>
+                          </div>
+                          <div className="fw-bold text-dark text-truncate">{course.title}</div>
+                          <div className="text-muted small text-truncate" style={{ maxWidth: '520px' }}>
+                            {course.description}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="d-flex align-items-center gap-2 flex-shrink-0">
+                        <div className="form-check form-switch mb-0 me-1" title="Enable / Disable course">
+                          <input
+                            className="form-check-input"
+                            type="checkbox"
+                            checked={isEnabled}
+                            onChange={(e) => handleToggleBuiltinCourse(base.id, e.target.checked)}
+                          />
+                        </div>
+                        <button
+                          type="button"
+                          className="btn btn-sm btn-outline-primary"
+                          onClick={() => openEditBuiltinCourse(base)}
+                        >
+                          ✏️ Edit
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* TAB E: TOOLS MANAGEMENT */}
       {activeTab === 'tools' && (
         <div className="d-flex flex-column gap-4">
@@ -1815,6 +2151,212 @@ export default function AdminWebsiteManagementPage() {
                   onClick={handleConfirmDeleteTool}
                 >
                   Delete Tool
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ADD / EDIT COURSE MODAL */}
+      {editingCourse && (
+        <div className="modal show d-block" tabIndex="-1" style={{ backgroundColor: 'rgba(0,0,0,0.5)' }}>
+          <div className="modal-dialog modal-lg modal-dialog-centered">
+            <form className="modal-content border-0 shadow" onSubmit={handleSaveCourseModal}>
+              <div className="modal-header">
+                <h5 className="modal-title fw-bold">
+                  {editingCourse.mode === 'builtin' ||
+                  (coursesConfig.custom_courses || []).some((c) => c.id === editingCourse.id)
+                    ? 'Edit Course'
+                    : 'Add New Course'}
+                </h5>
+                <button
+                  type="button"
+                  className="btn-close"
+                  onClick={() => setEditingCourse(null)}
+                />
+              </div>
+              <div className="modal-body p-4">
+                <div className="row g-3">
+                  <div className="col-md-6">
+                    <label className="form-label small fw-semibold">Course Category *</label>
+                    <select
+                      className="form-select"
+                      required
+                      disabled={editingCourse.mode === 'builtin'}
+                      value={editingCourse.category}
+                      onChange={(e) =>
+                        setEditingCourse((p) => ({ ...p, category: e.target.value }))
+                      }
+                    >
+                      {COURSE_CATEGORIES.map((cat) => (
+                        <option key={cat} value={cat}>
+                          {cat}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="col-md-6">
+                    <label className="form-label small fw-semibold">Badge / Tag (Optional)</label>
+                    <input
+                      type="text"
+                      className="form-control"
+                      placeholder="e.g. Certification Track, Flagship"
+                      value={editingCourse.badge}
+                      onChange={(e) =>
+                        setEditingCourse((p) => ({ ...p, badge: e.target.value }))
+                      }
+                    />
+                  </div>
+
+                  <div className="col-12">
+                    <label className="form-label small fw-semibold">Course Title *</label>
+                    <input
+                      type="text"
+                      className="form-control"
+                      required
+                      placeholder="Enter course title..."
+                      value={editingCourse.title}
+                      onChange={(e) =>
+                        setEditingCourse((p) => ({ ...p, title: e.target.value }))
+                      }
+                    />
+                  </div>
+
+                  <div className="col-md-7">
+                    <label className="form-label small fw-semibold">Upload Image (Optional)</label>
+                    <input
+                      type="file"
+                      className="form-control"
+                      accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp"
+                      disabled={uploadingImage}
+                      onChange={(e) =>
+                        handleImageUpload(e.target.files?.[0], (url) =>
+                          setEditingCourse((p) => ({ ...p, image_url: url }))
+                        )
+                      }
+                    />
+                    <div className="mt-2">
+                      <input
+                        type="text"
+                        className="form-control form-control-sm"
+                        placeholder="Or paste image URL (/api/v1/files/... or https://...)"
+                        value={editingCourse.image_url}
+                        onChange={(e) =>
+                          setEditingCourse((p) => ({ ...p, image_url: e.target.value }))
+                        }
+                      />
+                    </div>
+                  </div>
+                  <div className="col-md-5 d-flex align-items-center justify-content-center">
+                    {editingCourse.image_url ? (
+                      <img
+                        src={editingCourse.image_url}
+                        alt={editingCourse.title || 'Course preview'}
+                        className="rounded border img-fluid"
+                        style={{ maxHeight: '110px', objectFit: 'cover' }}
+                      />
+                    ) : (
+                      <div className="border rounded bg-light text-muted small d-flex align-items-center justify-content-center w-100" style={{ height: '100px' }}>
+                        No image uploaded
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="col-12">
+                    <label className="form-label small fw-semibold">Description *</label>
+                    <textarea
+                      rows={3}
+                      className="form-control"
+                      required
+                      placeholder="Describe what students will learn..."
+                      value={editingCourse.description}
+                      onChange={(e) =>
+                        setEditingCourse((p) => ({ ...p, description: e.target.value }))
+                      }
+                    />
+                  </div>
+
+                  <div className="col-12">
+                    <label className="form-label small fw-semibold">Key Highlights (One per line, optional)</label>
+                    <textarea
+                      rows={2}
+                      className="form-control"
+                      placeholder={'Live Capstone Projects\nIndustry Mentorship'}
+                      value={editingCourse.highlightsText}
+                      onChange={(e) =>
+                        setEditingCourse((p) => ({ ...p, highlightsText: e.target.value }))
+                      }
+                    />
+                  </div>
+
+                  <div className="col-12">
+                    <div className="form-check form-switch">
+                      <input
+                        className="form-check-input"
+                        type="checkbox"
+                        id="courseActiveSwitch"
+                        checked={editingCourse.enabled !== false}
+                        onChange={(e) =>
+                          setEditingCourse((p) => ({ ...p, enabled: e.target.checked }))
+                        }
+                      />
+                      <label className="form-check-label small fw-semibold" htmlFor="courseActiveSwitch">
+                        Active (Visible on public Home &amp; Courses pages)
+                      </label>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div className="modal-footer">
+                <button
+                  type="button"
+                  className="btn btn-outline-secondary"
+                  onClick={() => setEditingCourse(null)}
+                >
+                  Cancel
+                </button>
+                <button type="submit" className="btn btn-primary fw-semibold" disabled={saving || uploadingImage}>
+                  {saving ? 'Saving...' : 'Save Course'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* DELETE COURSE CONFIRMATION MODAL */}
+      {deleteCourseTarget && (
+        <div className="modal show d-block" tabIndex="-1" style={{ backgroundColor: 'rgba(0,0,0,0.5)' }}>
+          <div className="modal-dialog modal-dialog-centered">
+            <div className="modal-content border-0 shadow">
+              <div className="modal-header">
+                <h5 className="modal-title fw-bold">Confirm Delete Course</h5>
+                <button
+                  type="button"
+                  className="btn-close"
+                  onClick={() => setDeleteCourseTarget(null)}
+                />
+              </div>
+              <div className="modal-body">
+                Are you sure you want to delete the course{' '}
+                <strong>{deleteCourseTarget.title}</strong>?
+              </div>
+              <div className="modal-footer">
+                <button
+                  type="button"
+                  className="btn btn-outline-secondary"
+                  onClick={() => setDeleteCourseTarget(null)}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-danger"
+                  onClick={handleConfirmDeleteCourse}
+                >
+                  Delete Course
                 </button>
               </div>
             </div>

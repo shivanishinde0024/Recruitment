@@ -81,7 +81,11 @@ const FALLBACK_CONFIG = {
       title: 'Digital Certificate & Seal Authentication',
       subtitle: 'Real-time credential lookup stamped with the official Success Quest Academy embossed seal.',
       default_code: 'SQA-2026-AI01'
-    }
+    },
+    custom_tools: []
+  },
+  courses: {
+    custom_courses: []
   }
 };
 

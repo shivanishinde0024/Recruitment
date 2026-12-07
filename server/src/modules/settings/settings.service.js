@@ -140,7 +140,8 @@ const DEFAULT_SETTINGS = {
     courses_section: true,
     tools_section: true
   }),
-  tools_config: JSON.stringify(DEFAULT_TOOLS_CONFIG)
+  tools_config: JSON.stringify(DEFAULT_TOOLS_CONFIG),
+  courses_config: JSON.stringify({ custom_courses: [] })
 };
 
 function safeJsonParse(raw, fallback) {
@@ -191,7 +192,8 @@ async function getPublicWebsiteConfig() {
       courses_section: true,
       tools_section: true
     }),
-    tools: safeJsonParse(s.tools_config, DEFAULT_TOOLS_CONFIG)
+    tools: safeJsonParse(s.tools_config, DEFAULT_TOOLS_CONFIG),
+    courses: safeJsonParse(s.courses_config, { custom_courses: [] })
   };
 }
 
