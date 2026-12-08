@@ -28,11 +28,11 @@ export default function CandidateDetailPage() {
   const [resumePreviewUrl, setResumePreviewUrl] = useState(null);
   const [resumeMimeType, setResumeMimeType] = useState('');
 
-  // Map to Job Requisition Modal State
+  // Map to Job Requisition Modal State (Multi-Select)
   const [mapModalOpen, setMapModalOpen] = useState(false);
   const [jobsList, setJobsList] = useState([]);
   const [jobsLoading, setJobsLoading] = useState(false);
-  const [selectedJobId, setSelectedJobId] = useState('');
+  const [selectedJobIds, setSelectedJobIds] = useState([]);
   const [mappingSubmitting, setMappingSubmitting] = useState(false);
 
   const handleDownloadResume = async () => {
@@ -80,7 +80,7 @@ export default function CandidateDetailPage() {
 
   const handleOpenMapModal = async () => {
     setMapModalOpen(true);
-    setSelectedJobId('');
+    setSelectedJobIds([]);
     setJobsLoading(true);
     try {
       const res = await api.get('/jobs?limit=100');
@@ -94,19 +94,30 @@ export default function CandidateDetailPage() {
     }
   };
 
+  const toggleJobSelection = (jobId) => {
+    const idStr = String(jobId);
+    setSelectedJobIds((prev) =>
+      prev.includes(idStr) ? prev.filter((id) => id !== idStr) : [...prev, idStr]
+    );
+  };
+
   const handleConfirmMapJob = async (e) => {
     e.preventDefault();
-    if (!selectedJobId || !candidate) return;
+    if (selectedJobIds.length === 0 || !candidate) return;
     setMappingSubmitting(true);
     try {
-      const res = await api.post('/mappings', {
-        job_id: Number(selectedJobId),
-        candidate_ids: [Number(candidate.id)]
-      });
-      if (res.data?.success) {
-        toast.success('Candidate mapped to job requisition successfully!');
-        setMapModalOpen(false);
-      }
+      await Promise.all(
+        selectedJobIds.map((jobId) =>
+          api.post('/mappings', {
+            job_id: Number(jobId),
+            candidate_ids: [Number(candidate.id)]
+          })
+        )
+      );
+      toast.success(
+        `Candidate mapped to ${selectedJobIds.length} job requisition${selectedJobIds.length > 1 ? 's' : ''}!`
+      );
+      setMapModalOpen(false);
     } catch (err) {
       toast.error(err?.response?.data?.message || 'Failed to map candidate to job');
     } finally {
@@ -390,7 +401,9 @@ export default function CandidateDetailPage() {
                   <div className="fw-bold text-dark">{candidate.name}</div>
                 </div>
                 <div className="mb-2">
-                  <label className="form-label small fw-semibold">Select Job Order *</label>
+                  <label className="form-label small fw-semibold">
+                    Select Job Orders * ({selectedJobIds.length} selected)
+                  </label>
                   {jobsLoading ? (
                     <div className="small text-muted py-2">Loading job orders...</div>
                   ) : jobsList.length === 0 ? (
@@ -398,27 +411,31 @@ export default function CandidateDetailPage() {
                   ) : (
                     <div className="list-group overflow-auto border rounded" style={{ maxHeight: '260px' }}>
                       {jobsList.map((job) => {
-                        const isSelected = String(selectedJobId) === String(job.id);
+                        const isSelected = selectedJobIds.includes(String(job.id));
                         return (
-                          <button
+                          <label
                             key={job.id}
-                            type="button"
-                            onClick={() => setSelectedJobId(String(job.id))}
-                            className={`list-group-item list-group-item-action text-start py-2 px-3 ${
+                            className={`list-group-item list-group-item-action text-start py-2 px-3 d-flex align-items-start gap-2 mb-0 cursor-pointer ${
                               isSelected ? 'active' : ''
                             }`}
                           >
-                            <div className="d-flex justify-content-between align-items-center gap-2">
-                              <span className="fw-semibold small text-truncate">
+                            <input
+                              type="checkbox"
+                              className="form-check-input mt-1 flex-shrink-0"
+                              checked={isSelected}
+                              onChange={() => toggleJobSelection(job.id)}
+                            />
+                            <div className="d-flex flex-column flex-sm-row justify-content-between align-items-start align-items-sm-center gap-1 gap-sm-2 w-100">
+                              <span className="fw-semibold small text-break">
                                 {job.job_code} — {job.title}
                               </span>
                               {job.company?.company_name && (
-                                <span className={`extra-small flex-shrink-0 ${isSelected ? 'text-white-50' : 'text-muted'}`}>
+                                <span className={`extra-small ${isSelected ? 'text-white-50' : 'text-muted'}`}>
                                   {job.company.company_name}
                                 </span>
                               )}
                             </div>
-                          </button>
+                          </label>
                         );
                       })}
                     </div>
@@ -436,9 +453,9 @@ export default function CandidateDetailPage() {
                 <button
                   type="submit"
                   className="btn btn-primary fw-semibold"
-                  disabled={mappingSubmitting || jobsLoading || !selectedJobId}
+                  disabled={mappingSubmitting || jobsLoading || selectedJobIds.length === 0}
                 >
-                  {mappingSubmitting ? 'Mapping...' : 'Map to Job'}
+                  {mappingSubmitting ? 'Mapping...' : `Map to ${selectedJobIds.length || ''} Job${selectedJobIds.length === 1 ? '' : 's'}`}
                 </button>
               </div>
             </form>

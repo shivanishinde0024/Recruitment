@@ -614,8 +614,10 @@ async function executeMappingAction(mappingId, payload, currentUser, req = null)
         throw new ApiError(422, 'Interview date & time is required.');
       }
       targetStatus = 'interview_scheduled';
-      const roundName = payload.round?.trim() || 'Round 1';
-      formattedRemark = `[Interview Scheduled] ${roundName} on ${new Date(payload.scheduled_at).toLocaleString()}${payload.mode ? ` via ${payload.mode}` : ''}${payload.notes ? ` - ${payload.notes}` : ''}`;
+      {
+        const roundName = payload.round?.trim() || 'Round 1';
+        formattedRemark = `[Interview Scheduled] ${roundName} on ${new Date(payload.scheduled_at).toLocaleString()}${payload.mode ? ` via ${payload.mode}` : ''}${payload.notes ? ` - ${payload.notes}` : ''}`;
+      }
       break;
 
     case 'reschedule_interview':
@@ -629,7 +631,7 @@ async function executeMappingAction(mappingId, payload, currentUser, req = null)
       formattedRemark = `[Interview Rescheduled] ${payload.round || 'Interview'} rescheduled to ${new Date(payload.scheduled_at).toLocaleString()}${payload.mode ? ` via ${payload.mode}` : ''}${payload.notes ? ` - ${payload.notes}` : ''}`;
       break;
 
-    case 'complete_interview':
+    case 'complete_interview': {
       if (mapping.status !== 'interview_scheduled') {
         throw new ApiError(422, `Cannot mark interview completed: current status is '${mapping.status}'.`);
       }
@@ -640,6 +642,7 @@ async function executeMappingAction(mappingId, payload, currentUser, req = null)
       targetStatus = 'interview_completed';
       formattedRemark = `[Interview Completed] Rating: ${payload.rating || 'N/A'}/5. Feedback: ${feedback}`;
       break;
+    }
 
     case 'next_interview':
       if (mapping.status !== 'interview_completed') {
@@ -649,8 +652,10 @@ async function executeMappingAction(mappingId, payload, currentUser, req = null)
         throw new ApiError(422, 'Interview date & time is required.');
       }
       targetStatus = 'interview_scheduled';
-      const nextRoundName = payload.round?.trim() || 'Next Round';
-      formattedRemark = `[Next Interview Scheduled] ${nextRoundName} on ${new Date(payload.scheduled_at).toLocaleString()}${payload.mode ? ` via ${payload.mode}` : ''}${payload.notes ? ` - ${payload.notes}` : ''}`;
+      {
+        const nextRoundName = payload.round?.trim() || 'Next Round';
+        formattedRemark = `[Next Interview Scheduled] ${nextRoundName} on ${new Date(payload.scheduled_at).toLocaleString()}${payload.mode ? ` via ${payload.mode}` : ''}${payload.notes ? ` - ${payload.notes}` : ''}`;
+      }
       break;
 
     case 'select':
@@ -691,7 +696,7 @@ async function executeMappingAction(mappingId, payload, currentUser, req = null)
 
     case 'reject':
     case 'reject_offer':
-    case 'reject_selection':
+    case 'reject_selection': {
       const rejectReason = (payload.reason || payload.remark || payload.notes || '').trim();
       if (!rejectReason || rejectReason.length < 3) {
         throw new ApiError(422, 'Rejection reason is required (min 3 characters).');
@@ -699,8 +704,9 @@ async function executeMappingAction(mappingId, payload, currentUser, req = null)
       targetStatus = 'rejected';
       formattedRemark = `[Rejected] Reason: ${rejectReason}`;
       break;
+    }
 
-    case 'withdraw':
+    case 'withdraw': {
       const withdrawReason = (payload.reason || payload.remark || payload.notes || '').trim();
       if (!withdrawReason || withdrawReason.length < 3) {
         throw new ApiError(422, 'Withdrawal reason is required (min 3 characters).');
@@ -708,9 +714,10 @@ async function executeMappingAction(mappingId, payload, currentUser, req = null)
       targetStatus = 'withdrawn';
       formattedRemark = `[Withdrawn] Reason: ${withdrawReason}`;
       break;
+    }
 
     case 'add_remarks':
-    case 'add_feedback':
+    case 'add_feedback': {
       const noteContent = (payload.remark || payload.notes || payload.feedback || '').trim();
       if (!noteContent || noteContent.length < 2) {
         throw new ApiError(422, 'Remark or feedback content cannot be empty.');
@@ -718,6 +725,7 @@ async function executeMappingAction(mappingId, payload, currentUser, req = null)
       targetStatus = mapping.status;
       formattedRemark = `[Remark Added] ${noteContent}`;
       break;
+    }
 
     default:
       throw new ApiError(400, `Unknown workflow action: '${action}'`);

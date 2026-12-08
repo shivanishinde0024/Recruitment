@@ -125,9 +125,18 @@ export default function AdminWebsiteManagementPage() {
   const [deleteToolTarget, setDeleteToolTarget] = useState(null);
 
   // G. Courses Management State
-  const [coursesConfig, setCoursesConfig] = useState({ builtin_overrides: {}, custom_courses: [] });
+  const [coursesConfig, setCoursesConfig] = useState({
+    builtin_overrides: {},
+    custom_courses: [],
+    custom_categories: []
+  });
+  const [newCategoryName, setNewCategoryName] = useState('');
   const [editingCourse, setEditingCourse] = useState(null);
   const [deleteCourseTarget, setDeleteCourseTarget] = useState(null);
+
+  const allCourseCategories = Array.from(
+    new Set([...COURSE_CATEGORIES, ...(coursesConfig.custom_categories || [])])
+  );
 
   const loadSettings = useCallback(async () => {
     setLoading(true);
@@ -198,7 +207,10 @@ export default function AdminWebsiteManagementPage() {
               parsedCourses.builtin_overrides && typeof parsedCourses.builtin_overrides === 'object'
                 ? parsedCourses.builtin_overrides
                 : {},
-            custom_courses: Array.isArray(parsedCourses.custom_courses) ? parsedCourses.custom_courses : []
+            custom_courses: Array.isArray(parsedCourses.custom_courses) ? parsedCourses.custom_courses : [],
+            custom_categories: Array.isArray(parsedCourses.custom_categories)
+              ? parsedCourses.custom_categories
+              : []
           });
         }
       }
@@ -499,6 +511,7 @@ export default function AdminWebsiteManagementPage() {
         builtin_overrides: {
           ...(coursesConfig.builtin_overrides || {}),
           [editingCourse.id]: {
+            category: editingCourse.category || COURSE_CATEGORIES[0],
             title: editingCourse.title.trim(),
             badge: (editingCourse.badge || '').trim(),
             image_url: editingCourse.image_url || '',
@@ -533,6 +546,63 @@ export default function AdminWebsiteManagementPage() {
     setCoursesConfig(nextConfig);
     setEditingCourse(null);
     await persistSettings({ courses_config: JSON.stringify(nextConfig) }, 'Courses saved!');
+  };
+
+  const handleAddCourseCategory = async (e) => {
+    e.preventDefault();
+    const trimmed = newCategoryName.trim();
+    if (!trimmed) return;
+    if (allCourseCategories.some((c) => c.toLowerCase() === trimmed.toLowerCase())) {
+      toast.info('This category already exists.');
+      return;
+    }
+    const nextConfig = {
+      ...coursesConfig,
+      custom_categories: [...(coursesConfig.custom_categories || []), trimmed]
+    };
+    setCoursesConfig(nextConfig);
+    setNewCategoryName('');
+    await persistSettings({ courses_config: JSON.stringify(nextConfig) }, 'Course category added!');
+  };
+
+  const handleEditCourseCategory = async (oldName) => {
+    const nextName = window.prompt('Rename course category:', oldName);
+    if (!nextName || !nextName.trim() || nextName.trim() === oldName) return;
+    const trimmed = nextName.trim();
+    if (allCourseCategories.some((c) => c.toLowerCase() === trimmed.toLowerCase())) {
+      toast.info('This category already exists.');
+      return;
+    }
+    const nextCustomCats = (coursesConfig.custom_categories || []).map((c) =>
+      c === oldName ? trimmed : c
+    );
+    const nextCustomCourses = (coursesConfig.custom_courses || []).map((c) =>
+      c.category === oldName ? { ...c, category: trimmed } : c
+    );
+    const nextOverrides = { ...(coursesConfig.builtin_overrides || {}) };
+    Object.keys(nextOverrides).forEach((k) => {
+      if (nextOverrides[k]?.category === oldName) {
+        nextOverrides[k] = { ...nextOverrides[k], category: trimmed };
+      }
+    });
+    const nextConfig = {
+      ...coursesConfig,
+      custom_categories: nextCustomCats,
+      custom_courses: nextCustomCourses,
+      builtin_overrides: nextOverrides
+    };
+    setCoursesConfig(nextConfig);
+    await persistSettings({ courses_config: JSON.stringify(nextConfig) }, 'Course category renamed!');
+  };
+
+  const handleDeleteCourseCategory = async (catName) => {
+    if (!window.confirm(`Delete category "${catName}"?`)) return;
+    const nextConfig = {
+      ...coursesConfig,
+      custom_categories: (coursesConfig.custom_categories || []).filter((c) => c !== catName)
+    };
+    setCoursesConfig(nextConfig);
+    await persistSettings({ courses_config: JSON.stringify(nextConfig) }, 'Course category deleted!');
   };
 
   const handleToggleBuiltinCourse = async (courseId, checked) => {
@@ -1302,6 +1372,58 @@ export default function AdminWebsiteManagementPage() {
                 </button>
               </div>
             </div>
+
+            {/* Add New Course Category */}
+            <form onSubmit={handleAddCourseCategory} className="mb-4 p-3 rounded-3 bg-light border d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-2">
+              <div className="d-flex flex-wrap align-items-center gap-2">
+                <span className="small fw-semibold text-dark me-1">Categories:</span>
+                {allCourseCategories.map((cat) => {
+                  const isCustomCat = (coursesConfig.custom_categories || []).includes(cat);
+                  return (
+                    <span
+                      key={cat}
+                      className="badge bg-white text-dark border d-inline-flex align-items-center gap-1.5 py-1.5 px-2"
+                    >
+                      <span>{cat}</span>
+                      {isCustomCat && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => handleEditCourseCategory(cat)}
+                            className="btn btn-link p-0 text-primary text-decoration-none"
+                            style={{ fontSize: '0.75rem', lineHeight: 1 }}
+                            title="Rename category"
+                          >
+                            ✏️
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteCourseCategory(cat)}
+                            className="btn btn-link p-0 text-danger text-decoration-none"
+                            style={{ fontSize: '0.75rem', lineHeight: 1 }}
+                            title="Delete category"
+                          >
+                            ✕
+                          </button>
+                        </>
+                      )}
+                    </span>
+                  );
+                })}
+              </div>
+              <div className="input-group input-group-sm" style={{ maxWidth: '300px' }}>
+                <input
+                  type="text"
+                  className="form-control"
+                  placeholder="New category name..."
+                  value={newCategoryName}
+                  onChange={(e) => setNewCategoryName(e.target.value)}
+                />
+                <button type="submit" className="btn btn-outline-primary fw-semibold" disabled={saving}>
+                  + Add Category
+                </button>
+              </div>
+            </form>
 
             {(!coursesConfig.custom_courses || coursesConfig.custom_courses.length === 0) ? (
               <div className="text-center py-4 border rounded-3 bg-light text-muted small mb-4">
@@ -2183,13 +2305,12 @@ export default function AdminWebsiteManagementPage() {
                     <select
                       className="form-select"
                       required
-                      disabled={editingCourse.mode === 'builtin'}
                       value={editingCourse.category}
                       onChange={(e) =>
                         setEditingCourse((p) => ({ ...p, category: e.target.value }))
                       }
                     >
-                      {COURSE_CATEGORIES.map((cat) => (
+                      {allCourseCategories.map((cat) => (
                         <option key={cat} value={cat}>
                           {cat}
                         </option>

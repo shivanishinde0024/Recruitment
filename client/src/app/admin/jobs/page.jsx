@@ -89,6 +89,19 @@ export default function AdminJobsPage() {
     }
   };
 
+  const handleToggleJobActive = async (row) => {
+    const isActive = ['open', 'in_progress'].includes(row.status);
+    const nextStatus = isActive ? 'closed' : 'open';
+    try {
+      const res = await api.patch(`/jobs/${row.id}/status`, { status: nextStatus });
+      if (res.data?.success) {
+        fetchJobs();
+      }
+    } catch (err) {
+      alert(err.response?.data?.message || 'Failed to update job status');
+    }
+  };
+
   const columns = [
     {
       header: 'Job Code & Title',
@@ -172,6 +185,17 @@ export default function AdminJobsPage() {
             onClick={() => openAssignModal(row)}
           >
             Assign
+          </button>
+          <button
+            type="button"
+            className={`btn btn-sm py-1 px-2 ${
+              ['open', 'in_progress'].includes(row.status)
+                ? 'btn-outline-warning text-dark'
+                : 'btn-outline-success'
+            }`}
+            onClick={() => handleToggleJobActive(row)}
+          >
+            {['open', 'in_progress'].includes(row.status) ? 'Deactivate' : 'Activate'}
           </button>
           <Link
             href={`/admin/jobs/${row.id}`}

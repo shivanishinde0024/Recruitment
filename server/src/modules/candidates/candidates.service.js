@@ -356,8 +356,24 @@ async function updateCandidate(id, data, file = null, currentUser, req = null) {
   if (fields.alt_mobile !== undefined) updateData.alt_mobile = fields.alt_mobile || null;
   if (fields.gender !== undefined) updateData.gender = fields.gender || null;
   if (fields.dob !== undefined) updateData.dob = fields.dob ? new Date(fields.dob) : null;
-  if (fields.qualification_id !== undefined) updateData.qualification_id = fields.qualification_id ? Number(fields.qualification_id) : null;
-  if (fields.source_id !== undefined) updateData.source_id = fields.source_id ? Number(fields.source_id) : null;
+  if (fields.qualification_id !== undefined) {
+    if (inMem) {
+      updateData.qualification_id = fields.qualification_id ? Number(fields.qualification_id) : null;
+    } else {
+      updateData.qualification = fields.qualification_id
+        ? { connect: { id: Number(fields.qualification_id) } }
+        : { disconnect: true };
+    }
+  }
+  if (fields.source_id !== undefined) {
+    if (inMem) {
+      updateData.source_id = fields.source_id ? Number(fields.source_id) : null;
+    } else {
+      updateData.source = fields.source_id
+        ? { connect: { id: Number(fields.source_id) } }
+        : { disconnect: true };
+    }
+  }
 
   if (fields.total_experience !== undefined || fields.experience_years !== undefined) {
     const exp = fields.total_experience ?? fields.experience_years;
@@ -386,6 +402,9 @@ async function updateCandidate(id, data, file = null, currentUser, req = null) {
     updateData.current_location = fields.current_location || [fields.address, fields.pincode].filter(Boolean).join(', ') || null;
     if (inMem) updateData.address = fields.address || null;
   }
+  if (fields.country_id !== undefined) updateData.country_id = fields.country_id ? Number(fields.country_id) : null;
+  if (fields.state_id !== undefined) updateData.state_id = fields.state_id ? Number(fields.state_id) : null;
+  if (fields.city_id !== undefined) updateData.city_id = fields.city_id ? Number(fields.city_id) : null;
   if (fields.summary !== undefined) updateData.summary = fields.summary ? fields.summary.trim() : null;
   if (file) updateData.resume_path = file.path;
 

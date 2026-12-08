@@ -1,14 +1,18 @@
 'use client';
 
 import React, { useState, useEffect, useCallback } from 'react';
-import { useParams } from 'next/navigation';
+import { useParams, usePathname } from 'next/navigation';
 import Link from 'next/link';
 import api from '../../../../services/api';
 import StatusBadge from '../../../../components/ui/StatusBadge';
 
 export default function AdminJobDetailPage() {
   const params = useParams();
+  const pathname = usePathname();
   const jobId = params.id;
+  const isStaff = pathname?.startsWith('/staff');
+  const jobsBasePath = isStaff ? '/staff/jobs' : '/admin/jobs';
+  const companiesBasePath = isStaff ? '/staff/companies' : '/admin/companies';
 
   const [job, setJob] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -79,7 +83,7 @@ export default function AdminJobDetailPage() {
     return (
       <div className="container-fluid p-4">
         <div className="alert alert-danger">{error || 'Job not found'}</div>
-        <Link href="/admin/jobs" className="btn btn-outline-secondary btn-sm">
+        <Link href={jobsBasePath} className="btn btn-outline-secondary btn-sm">
           ← Back to Jobs
         </Link>
       </div>
@@ -90,7 +94,7 @@ export default function AdminJobDetailPage() {
     <div className="container-fluid p-4">
       {/* Breadcrumb */}
       <div className="mb-3">
-        <Link href="/admin/jobs" className="btn btn-link btn-sm text-decoration-none p-0 text-muted">
+        <Link href={jobsBasePath} className="btn btn-link btn-sm text-decoration-none p-0 text-muted">
           ← Back to Job Requisitions
         </Link>
       </div>
@@ -110,7 +114,7 @@ export default function AdminJobDetailPage() {
 
           <div className="d-flex gap-2">
             <Link
-              href={`/admin/jobs/${job.id}/candidates`}
+              href={`${jobsBasePath}/${job.id}/candidates`}
               className="btn btn-primary btn-sm px-3"
             >
               Candidate Pipeline & Matching ({job.submitted_count || 0}) →
@@ -129,7 +133,7 @@ export default function AdminJobDetailPage() {
         </div>
         <div className="col-sm-6 col-lg-3">
           <Link
-            href={`/admin/jobs/${job.id}/candidates?tab=mapped`}
+            href={`${jobsBasePath}/${job.id}/candidates?tab=mapped`}
             className="card shadow-sm border-0 p-3 text-center text-decoration-none hover-shadow"
             title="Click to view all candidates mapped to this job"
           >
@@ -257,7 +261,7 @@ export default function AdminJobDetailPage() {
               <div className="fw-semibold text-dark">{job.company?.company_name}</div>
               <div className="text-muted">{job.company?.contact_person} ({job.company?.contact_email})</div>
               <div className="text-muted">{job.company?.contact_mobile}</div>
-              <Link href={`/admin/companies/${job.company?.id}`} className="btn btn-link btn-sm p-0 text-decoration-none mt-2">
+              <Link href={`${companiesBasePath}/${job.company?.id}`} className="btn btn-link btn-sm p-0 text-decoration-none mt-2">
                 View Company Profile →
               </Link>
             </div>
