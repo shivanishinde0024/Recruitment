@@ -7,6 +7,7 @@ import api from '../../../../services/api';
 import { downloadCandidateResume } from '../../../../services/downloadResume';
 import StatusBadge from '../../../../components/ui/StatusBadge';
 import { useAuth } from '../../../../context/AuthContext';
+import { toast } from 'react-toastify';
 
 export default function CandidateDetailPage() {
   const params = useParams();
@@ -21,6 +22,19 @@ export default function CandidateDetailPage() {
   const [error, setError] = useState(null);
   const [downloading, setDownloading] = useState(false);
 
+  // Resume Viewer Modal State
+  const [resumeModalOpen, setResumeModalOpen] = useState(false);
+  const [resumeLoading, setResumeLoading] = useState(false);
+  const [resumePreviewUrl, setResumePreviewUrl] = useState(null);
+  const [resumeMimeType, setResumeMimeType] = useState('');
+
+  // Map to Job Requisition Modal State
+  const [mapModalOpen, setMapModalOpen] = useState(false);
+  const [jobsList, setJobsList] = useState([]);
+  const [jobsLoading, setJobsLoading] = useState(false);
+  const [selectedJobId, setSelectedJobId] = useState('');
+  const [mappingSubmitting, setMappingSubmitting] = useState(false);
+
   const handleDownloadResume = async () => {
     if (!candidate) return;
     setDownloading(true);
@@ -30,6 +44,73 @@ export default function CandidateDetailPage() {
       alert(err?.response?.data?.message || err?.message || 'Failed to download resume');
     } finally {
       setDownloading(false);
+    }
+  };
+
+  const handleOpenViewResume = async () => {
+    if (!candidate) return;
+    setResumeModalOpen(true);
+    setResumeLoading(true);
+    if (resumePreviewUrl) {
+      URL.revokeObjectURL(resumePreviewUrl);
+      setResumePreviewUrl(null);
+    }
+    try {
+      const res = await api.get(`/candidates/${candidate.id}/resume`, {
+        responseType: 'blob'
+      });
+      const contentType = res.headers?.['content-type'] || res.data?.type || 'application/pdf';
+      const blob = new Blob([res.data], { type: contentType });
+      setResumeMimeType(contentType);
+      setResumePreviewUrl(URL.createObjectURL(blob));
+    } catch (err) {
+      toast.error(err?.response?.data?.message || 'Unable to load resume preview');
+    } finally {
+      setResumeLoading(false);
+    }
+  };
+
+  const handleCloseResumeModal = () => {
+    setResumeModalOpen(false);
+    if (resumePreviewUrl) {
+      URL.revokeObjectURL(resumePreviewUrl);
+      setResumePreviewUrl(null);
+    }
+  };
+
+  const handleOpenMapModal = async () => {
+    setMapModalOpen(true);
+    setSelectedJobId('');
+    setJobsLoading(true);
+    try {
+      const res = await api.get('/jobs?limit=100');
+      if (res.data?.success) {
+        setJobsList(res.data.data || []);
+      }
+    } catch (err) {
+      toast.error(err?.response?.data?.message || 'Failed to load job orders');
+    } finally {
+      setJobsLoading(false);
+    }
+  };
+
+  const handleConfirmMapJob = async (e) => {
+    e.preventDefault();
+    if (!selectedJobId || !candidate) return;
+    setMappingSubmitting(true);
+    try {
+      const res = await api.post('/mappings', {
+        job_id: Number(selectedJobId),
+        candidate_ids: [Number(candidate.id)]
+      });
+      if (res.data?.success) {
+        toast.success('Candidate mapped to job requisition successfully!');
+        setMapModalOpen(false);
+      }
+    } catch (err) {
+      toast.error(err?.response?.data?.message || 'Failed to map candidate to job');
+    } finally {
+      setMappingSubmitting(false);
     }
   };
 
@@ -108,19 +189,19 @@ export default function CandidateDetailPage() {
             {candidate.resume_path && (
               <button
                 type="button"
-                onClick={handleDownloadResume}
-                disabled={downloading}
+                onClick={handleOpenViewResume}
                 className="btn btn-outline-primary btn-sm px-3"
               >
-                {downloading ? 'Downloading...' : '📄 Download Resume'}
+                📄 View Resume
               </button>
             )}
-            <Link
-              href={`/admin/jobs?mapCandidate=${candidate.id}`}
+            <button
+              type="button"
+              onClick={handleOpenMapModal}
               className="btn btn-primary btn-sm px-3"
             >
               Map to Job Requisition →
-            </Link>
+            </button>
           </div>
         </div>
       </div>
@@ -222,6 +303,148 @@ export default function CandidateDetailPage() {
           </div>
         </div>
       </div>
+
+      {/* VIEW RESUME MODAL */}
+      {resumeModalOpen && (
+        <div className="modal show d-block" tabIndex="-1" style={{ backgroundColor: 'rgba(0,0,0,0.6)' }}>
+          <div className="modal-dialog modal-xl modal-dialog-centered">
+            <div className="modal-content border-0 shadow-lg" style={{ height: '85vh' }}>
+              <div className="modal-header d-flex justify-content-between align-items-center">
+                <h5 className="modal-title fw-bold mb-0">
+                  Resume • {candidate.name}
+                </h5>
+                <div className="d-flex align-items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={handleDownloadResume}
+                    disabled={downloading}
+                    className="btn btn-primary btn-sm"
+                  >
+                    {downloading ? 'Downloading...' : '⬇ Download Resume'}
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-close"
+                    onClick={handleCloseResumeModal}
+                    aria-label="Close"
+                  />
+                </div>
+              </div>
+              <div className="modal-body p-0 flex-grow-1 overflow-hidden bg-light d-flex align-items-center justify-content-center">
+                {resumeLoading ? (
+                  <div className="text-center p-4">
+                    <div className="spinner-border text-primary" role="status" />
+                    <div className="small text-muted mt-2">Loading resume preview...</div>
+                  </div>
+                ) : resumePreviewUrl && resumeMimeType.includes('pdf') ? (
+                  <iframe
+                    src={resumePreviewUrl}
+                    title={`Resume of ${candidate.name}`}
+                    className="w-100 h-100 border-0"
+                  />
+                ) : resumePreviewUrl && resumeMimeType.startsWith('image/') ? (
+                  <img
+                    src={resumePreviewUrl}
+                    alt={`Resume of ${candidate.name}`}
+                    className="img-fluid max-h-100"
+                    style={{ maxHeight: '100%', objectFit: 'contain' }}
+                  />
+                ) : (
+                  <div className="text-center p-5">
+                    <p className="text-muted mb-3">
+                      Inline preview is not supported for this file format ({candidate.resume_original_name || 'document'}).
+                    </p>
+                    <button
+                      type="button"
+                      onClick={handleDownloadResume}
+                      disabled={downloading}
+                      className="btn btn-primary btn-sm"
+                    >
+                      {downloading ? 'Downloading...' : '⬇ Download Resume'}
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* MAP TO JOB REQUISITION MODAL */}
+      {mapModalOpen && (
+        <div className="modal show d-block" tabIndex="-1" style={{ backgroundColor: 'rgba(0,0,0,0.55)' }}>
+          <div className="modal-dialog modal-lg modal-dialog-centered">
+            <form className="modal-content border-0 shadow" onSubmit={handleConfirmMapJob}>
+              <div className="modal-header">
+                <h5 className="modal-title fw-bold mb-0">Map Candidate to Job Requisition</h5>
+                <button
+                  type="button"
+                  className="btn-close"
+                  onClick={() => setMapModalOpen(false)}
+                  aria-label="Close"
+                />
+              </div>
+              <div className="modal-body p-4">
+                <div className="mb-3">
+                  <div className="small text-muted">Candidate</div>
+                  <div className="fw-bold text-dark">{candidate.name}</div>
+                </div>
+                <div className="mb-2">
+                  <label className="form-label small fw-semibold">Select Job Order *</label>
+                  {jobsLoading ? (
+                    <div className="small text-muted py-2">Loading job orders...</div>
+                  ) : jobsList.length === 0 ? (
+                    <div className="small text-muted py-2">No active job orders available.</div>
+                  ) : (
+                    <div className="list-group overflow-auto border rounded" style={{ maxHeight: '260px' }}>
+                      {jobsList.map((job) => {
+                        const isSelected = String(selectedJobId) === String(job.id);
+                        return (
+                          <button
+                            key={job.id}
+                            type="button"
+                            onClick={() => setSelectedJobId(String(job.id))}
+                            className={`list-group-item list-group-item-action text-start py-2 px-3 ${
+                              isSelected ? 'active' : ''
+                            }`}
+                          >
+                            <div className="d-flex justify-content-between align-items-center gap-2">
+                              <span className="fw-semibold small text-truncate">
+                                {job.job_code} — {job.title}
+                              </span>
+                              {job.company?.company_name && (
+                                <span className={`extra-small flex-shrink-0 ${isSelected ? 'text-white-50' : 'text-muted'}`}>
+                                  {job.company.company_name}
+                                </span>
+                              )}
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              </div>
+              <div className="modal-footer">
+                <button
+                  type="button"
+                  className="btn btn-outline-secondary"
+                  onClick={() => setMapModalOpen(false)}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="btn btn-primary fw-semibold"
+                  disabled={mappingSubmitting || jobsLoading || !selectedJobId}
+                >
+                  {mappingSubmitting ? 'Mapping...' : 'Map to Job'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

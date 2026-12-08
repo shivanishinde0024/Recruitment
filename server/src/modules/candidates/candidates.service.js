@@ -397,22 +397,26 @@ async function updateCandidate(id, data, file = null, currentUser, req = null) {
 
     if (skills) {
       await tx.candidate_skills.deleteMany({ where: { candidate_id: candidateId } });
-      for (const s of skills) {
-        const skillPayload = {
-          candidate_id: candidateId,
-          skill_id: Number(s.skill_id)
-        };
-        if (inMem) {
-          skillPayload.rating = s.rating || 3;
-        }
-        await tx.candidate_skills.create({
-          data: skillPayload
+      if (skills.length > 0) {
+        const skillPayloads = skills.map((s) => {
+          const payload = {
+            candidate_id: candidateId,
+            skill_id: Number(s.skill_id)
+          };
+          if (inMem) {
+            payload.rating = s.rating || 3;
+          }
+          return payload;
+        });
+        await tx.candidate_skills.createMany({
+          data: skillPayloads,
+          skipDuplicates: true
         });
       }
     }
 
     return res;
-  });
+  }, { timeout: 20000, maxWait: 5000 });
 
   await recordAudit({
     userId: currentUser.id,

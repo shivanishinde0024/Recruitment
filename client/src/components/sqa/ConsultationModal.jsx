@@ -143,18 +143,13 @@ export default function ConsultationModal({
 
           <div>
             <label className="text-slate-700 font-semibold block mb-1">Course Category</label>
-            <select
+            <input
+              type="text"
               id="lead-category"
               value={serviceCategory}
-              onChange={(e) => setServiceCategory(e.target.value)}
-              className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 text-slate-900 outline-none focus:border-brand-teal"
-            >
-              <option value="Career Roadmap">1. Career Roadmap (10th/12th, UG, PG, Working Pro)</option>
-              <option value="Professional Skill Certifications">2. Professional Skill Certifications (AI, Analytics, App Courses)</option>
-              <option value="Personality Development & Soft skills">3. Personality Development &amp; Soft skills</option>
-              <option value="Corporate Internship & placement support">4. Corporate Internship &amp; placement support</option>
-              <option value="Start-up & Market Research">5. Start-up &amp; Market Research (TAM, Discovery, MVP, Unit Economics)</option>
-            </select>
+              readOnly
+              className="w-full bg-slate-100 border border-slate-200 rounded-xl px-3.5 py-2 text-slate-700 font-semibold outline-none cursor-not-allowed"
+            />
           </div>
 
           <div>
