@@ -59,7 +59,7 @@ export default function Sidebar({ onNavigate, onClose, isDrawer = false }) {
           }}
         >
           <span style={{ fontSize: '1.25rem' }}>🎯</span>
-          <span>Recruitment Portal</span>
+          <span>Success Quest Recruitment</span>
         </Link>
         {onClose && (
           <button

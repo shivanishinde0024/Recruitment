@@ -115,7 +115,7 @@ export default function AdminWebsiteManagementPage() {
       enabled: true,
       badge: 'Verifiable Credentials',
       title: 'Digital Certificate & Seal Authentication',
-      subtitle: 'Real-time credential lookup stamped with the official Success Quest Academy embossed seal.',
+      subtitle: 'Real-time credential lookup stamped with the official Success Quest Recruitment embossed seal.',
       default_code: 'SQA-2026-AI01',
       image_url: ''
     },

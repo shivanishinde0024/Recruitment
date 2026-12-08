@@ -105,7 +105,7 @@ export default function HeroSlider({ slides = [], loading = false }) {
                   slide.image_url ||
                   'https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=1920&q=80'
                 }
-                alt={slide.heading || 'Recruitment Portal Banner'}
+                alt={slide.heading || 'Success Quest Recruitment Banner'}
                 loading={idx === 0 ? 'eager' : 'lazy'}
                 className="w-full h-full object-cover object-center"
               />
@@ -119,7 +119,7 @@ export default function HeroSlider({ slides = [], loading = false }) {
                   <div className="max-w-2xl space-y-4 sm:space-y-5">
                     <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 backdrop-blur-md border border-white/20 text-[11px] font-bold uppercase tracking-wider text-teal-300">
                       <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                      <span>Success Quest Academy &amp; Placement Portal</span>
+                      <span>Success Quest Recruitment &amp; Placement Portal</span>
                     </span>
 
                     <h1 className="text-2xl sm:text-4xl lg:text-5xl font-serif font-black text-white leading-tight drop-shadow-sm mb-0">

@@ -73,7 +73,7 @@ export default function Header({
                 Success Quest
               </span>
               <span className="text-[8px] sm:text-[10px] font-bold uppercase tracking-wider text-brand-teal px-1 sm:px-1.5 py-0.5 rounded bg-brand-teal/20 border border-brand-teal/40">
-                Academy
+                Recruitment
               </span>
             </div>
             <p className="text-[10px] tracking-wider text-slate-400 font-semibold uppercase whitespace-nowrap mb-0 hidden xl:block">

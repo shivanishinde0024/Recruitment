@@ -88,7 +88,7 @@ export default function LoginPage() {
 
         <div className="text-center mb-4">
           <div style={{ fontSize: '2.5rem' }}>🎯</div>
-          <h1 className="h4 fw-bold mt-2 mb-1">Recruitment Portal</h1>
+          <h1 className="h4 fw-bold mt-2 mb-1">Success Quest Recruitment</h1>
           <p className="text-muted small">Sign in to your enterprise account</p>
         </div>
 

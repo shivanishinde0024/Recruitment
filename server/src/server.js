@@ -15,7 +15,7 @@ async function startServer() {
 
   const server = app.listen(PORT, () => {
     console.log(`===============================================`);
-    console.log(`🚀 Recruitment Portal API Server is running`);
+    console.log(`🚀 Success Quest Recruitment API Server is running`);
     console.log(`🌍 Environment: ${NODE_ENV}`);
     console.log(`📡 Port: ${PORT}`);
     console.log(`🔗 Health Check: http://localhost:${PORT}/api/v1/health`);

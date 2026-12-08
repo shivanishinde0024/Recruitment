@@ -32,7 +32,7 @@ export default function HeroSection({
           <div className="lg:col-span-8 space-y-6">
             <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full whitespace-nowrap bg-white border border-emerald-200 text-xs font-semibold text-emerald-700 shadow-sm">
               <span className="w-2 h-2 rounded-full bg-brand-teal animate-ping"></span>
-              <span>Official Institutional Platform • Success Quest Academy</span>
+              <span>Official Institutional Platform • Success Quest Recruitment</span>
             </div>
 
             <h1 className="text-4xl sm:text-5xl lg:text-6xl font-serif font-black text-slate-900 leading-[1.12]">
