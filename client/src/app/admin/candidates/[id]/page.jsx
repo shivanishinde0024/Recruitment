@@ -31,6 +31,7 @@ export default function CandidateDetailPage() {
 
   // Map to Job Requisition Modal State (Multi-Select)
   const [mapModalOpen, setMapModalOpen] = useState(false);
+  const [jobDropdownOpen, setJobDropdownOpen] = useState(false);
   const [jobsList, setJobsList] = useState([]);
   const [jobsLoading, setJobsLoading] = useState(false);
   const [selectedJobIds, setSelectedJobIds] = useState([]);
@@ -403,83 +404,131 @@ export default function CandidateDetailPage() {
 
       {/* MAP TO JOB REQUISITION MODAL */}
       {mapModalOpen && (
-        <div className="modal show d-block" tabIndex="-1" style={{ backgroundColor: 'rgba(0,0,0,0.55)' }}>
-          <div className="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
-            <form className="modal-content border-0 shadow" onSubmit={handleConfirmMapJob}>
-              <div className="modal-header">
-                <h5 className="modal-title fw-bold mb-0">Map Candidate to Job Requisition</h5>
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/55 overflow-hidden"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="map-candidate-modal-title"
+        >
+          <form
+            className="w-full max-w-[95vw] sm:max-w-xl md:max-w-2xl max-h-[90dvh] bg-white rounded-2xl shadow-xl flex flex-col overflow-hidden"
+            onSubmit={handleConfirmMapJob}
+          >
+            {/* Header */}
+            <div className="flex items-center justify-between gap-3 px-4 py-3.5 sm:px-6 sm:py-4 border-b border-slate-200 shrink-0">
+              <h5 id="map-candidate-modal-title" className="text-base sm:text-lg font-bold text-slate-900 mb-0 min-w-0 break-words">
+                Map Candidate to Job Requisition
+              </h5>
+              <button
+                type="button"
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors shrink-0 border-0 bg-transparent cursor-pointer leading-none text-xl"
+                onClick={() => setMapModalOpen(false)}
+                aria-label="Close"
+              >
+                ×
+              </button>
+            </div>
+
+            {/* Body */}
+            <div className="p-4 sm:p-6 flex flex-col flex-1 min-h-0 overflow-hidden">
+              <div className="mb-3 shrink-0">
+                <div className="text-xs text-slate-500">Candidate</div>
+                <div className="font-bold text-slate-900 text-sm sm:text-base break-words">{candidate.name}</div>
+              </div>
+
+              <div className="flex flex-col flex-1 min-h-0">
+                <label className="block text-xs sm:text-sm font-semibold text-slate-700 mb-2 shrink-0">
+                  Select Job Orders * ({selectedJobIds.length} selected)
+                </label>
+
+                {/* Collapsible Dropdown Trigger */}
                 <button
                   type="button"
-                  className="btn-close"
-                  onClick={() => setMapModalOpen(false)}
-                  aria-label="Close"
-                />
-              </div>
-              <div className="modal-body p-4">
-                <div className="mb-3">
-                  <div className="small text-muted">Candidate</div>
-                  <div className="fw-bold text-dark">{candidate.name}</div>
-                </div>
-                <div className="mb-2">
-                  <label className="form-label small fw-semibold">
-                    Select Job Orders * ({selectedJobIds.length} selected)
-                  </label>
-                  {jobsLoading ? (
-                    <div className="small text-muted py-2">Loading job orders...</div>
-                  ) : jobsList.length === 0 ? (
-                    <div className="small text-muted py-2">No active job orders available.</div>
-                  ) : (
-                    <div className="list-group overflow-auto border rounded" style={{ maxHeight: '260px' }}>
-                      {jobsList.map((job) => {
+                  onClick={() => setJobDropdownOpen((prev) => !prev)}
+                  aria-expanded={jobDropdownOpen}
+                  className="w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-left text-sm text-slate-800 transition-colors cursor-pointer shrink-0"
+                >
+                  <span className="truncate font-medium">
+                    {jobsLoading
+                      ? 'Loading job orders...'
+                      : selectedJobIds.length === 0
+                        ? 'Choose job orders...'
+                        : `${selectedJobIds.length} job order${selectedJobIds.length === 1 ? '' : 's'} selected`}
+                  </span>
+                  <span
+                    className={`text-slate-500 text-xs transition-transform duration-200 shrink-0 ${
+                      jobDropdownOpen ? 'rotate-180' : ''
+                    }`}
+                    aria-hidden="true"
+                  >
+                    ▼
+                  </span>
+                </button>
+
+                {/* Collapsible Multi-Select List */}
+                {jobDropdownOpen && (
+                  <div className="mt-2 flex-1 min-h-0 max-h-[40dvh] sm:max-h-[260px] overflow-y-auto overflow-x-hidden border border-slate-200 rounded-xl divide-y divide-slate-100 bg-white shadow-sm">
+                    {jobsLoading ? (
+                      <div className="text-sm text-slate-500 p-3">Loading job orders...</div>
+                    ) : jobsList.length === 0 ? (
+                      <div className="text-sm text-slate-500 p-3">No active job orders available.</div>
+                    ) : (
+                      jobsList.map((job) => {
                         const isSelected = selectedJobIds.includes(String(job.id));
                         return (
                           <label
                             key={job.id}
-                            className={`list-group-item list-group-item-action text-start py-2 px-3 d-flex align-items-start gap-2 mb-0 cursor-pointer ${
-                              isSelected ? 'active' : ''
+                            className={`flex items-start gap-3 p-3 cursor-pointer transition-colors mb-0 w-full min-w-0 ${
+                              isSelected ? 'bg-blue-600 text-white' : 'bg-white hover:bg-slate-50 text-slate-900'
                             }`}
                           >
                             <input
                               type="checkbox"
-                              className="form-check-input mt-1 flex-shrink-0"
+                              className="mt-0.5 h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500 shrink-0"
                               checked={isSelected}
                               onChange={() => toggleJobSelection(job.id)}
                             />
-                            <div className="d-flex flex-column flex-sm-row justify-content-between align-items-start align-items-sm-center gap-1 gap-sm-2 w-100">
-                              <span className="fw-semibold small text-break">
+                            <div className="flex-1 min-w-0 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 sm:gap-3">
+                              <span className="text-sm font-semibold break-words min-w-0">
                                 {job.job_code} — {job.title}
                               </span>
                               {job.company?.company_name && (
-                                <span className={`extra-small ${isSelected ? 'text-white-50' : 'text-muted'}`}>
+                                <span
+                                  className={`text-xs shrink-0 sm:text-right break-words ${
+                                    isSelected ? 'text-blue-100' : 'text-slate-500'
+                                  }`}
+                                >
                                   {job.company.company_name}
                                 </span>
                               )}
                             </div>
                           </label>
                         );
-                      })}
-                    </div>
-                  )}
-                </div>
+                      })
+                    )}
+                  </div>
+                )}
               </div>
-              <div className="modal-footer">
-                <button
-                  type="button"
-                  className="btn btn-outline-secondary"
-                  onClick={() => setMapModalOpen(false)}
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="btn btn-primary fw-semibold"
-                  disabled={mappingSubmitting || jobsLoading || selectedJobIds.length === 0}
-                >
-                  {mappingSubmitting ? 'Mapping...' : `Map to ${selectedJobIds.length || ''} Job${selectedJobIds.length === 1 ? '' : 's'}`}
-                </button>
-              </div>
-            </form>
-          </div>
+            </div>
+
+            {/* Footer */}
+            <div className="flex items-center justify-end gap-2.5 px-4 py-3 sm:px-6 sm:py-4 border-t border-slate-200 bg-slate-50/60 shrink-0">
+              <button
+                type="button"
+                className="px-4 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-sm font-medium transition-colors cursor-pointer"
+                onClick={() => setMapModalOpen(false)}
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed text-white text-sm font-semibold transition-colors border-0 cursor-pointer"
+                disabled={mappingSubmitting || jobsLoading || selectedJobIds.length === 0}
+              >
+                {mappingSubmitting ? 'Mapping...' : `Map to ${selectedJobIds.length || ''} Job${selectedJobIds.length === 1 ? '' : 's'}`}
+              </button>
+            </div>
+          </form>
         </div>
       )}
     </div>
