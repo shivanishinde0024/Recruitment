@@ -116,7 +116,9 @@ class SqaService {
     const skip = (page - 1) * limit;
 
     const where = {};
-    const conditions = [];
+    const conditions = [
+      { NOT: { lead_code: { startsWith: 'APP-' } } }
+    ];
 
     if (query.category && query.category.toLowerCase() !== 'all') {
       const cat = query.category.trim();
@@ -160,14 +162,20 @@ class SqaService {
       conditions.push({ status: query.status.toUpperCase() });
     }
 
+    if (query.course && query.course.toLowerCase() !== 'all') {
+      conditions.push({ sub_stream: { contains: query.course.trim() } });
+    }
+
     if (conditions.length === 1) {
       Object.assign(where, conditions[0]);
     } else if (conditions.length > 1) {
       where.AND = conditions;
     }
 
-    // Global stats across all strategic pillars
-    const allGlobalLeads = await prisma.sqa_leads.findMany();
+    // Global stats across all strategic pillars (excluding job applications)
+    const allGlobalLeads = await prisma.sqa_leads.findMany({
+      where: { NOT: { lead_code: { startsWith: 'APP-' } } }
+    });
     const totalAll = allGlobalLeads.length;
     const newCount = allGlobalLeads.filter(l => l.status === 'NEW').length;
     const contactedCount = allGlobalLeads.filter(l => l.status === 'CONTACTED').length;
@@ -327,20 +335,6 @@ class SqaService {
       }
     });
 
-    // Also mirror into sqa_leads for counselor visibility
-    await prisma.sqa_leads.create({
-      data: {
-        lead_code: appCode,
-        full_name: data.fullName.trim(),
-        email: data.email.trim().toLowerCase(),
-        phone: data.phone.trim(),
-        service_category: data.serviceCategory || 'Corporate Internship & placement support',
-        sub_stream: data.targetRole.trim(),
-        goals: combinedStatement || `Experience: ${data.experienceLevel || 'Fresher'}`,
-        status: 'NEW'
-      }
-    });
-
     // Sync candidate to Candidates directory (and map to matching job if job_code is present)
     try {
       const uploaderUser = await prisma.users.findFirst({
@@ -480,6 +474,7 @@ class SqaService {
    */
   async exportLeadsCsv() {
     const leads = await prisma.sqa_leads.findMany({
+      where: { NOT: { lead_code: { startsWith: 'APP-' } } },
       orderBy: { id: 'desc' }
     });
 

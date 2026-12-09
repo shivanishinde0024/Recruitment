@@ -1,7 +1,7 @@
 // Generated Pillars Section from SQA HTML
 'use client';
 
-import React, { useRef } from 'react';
+import React, { useEffect, useRef } from 'react';
 import CurrentOpeningsSection from './CurrentOpeningsSection';
 import StartupResearchSection from './StartupResearchSection';
 import { BUILTIN_COURSES } from '../../config/defaultCourses';
@@ -87,6 +87,50 @@ export default function PillarsSection({
     ? 'flex gap-6 overflow-x-auto no-scrollbar pb-2 mx-auto w-fit max-w-full'
     : 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6';
   const homeCardSizeClass = singleEnquiryPerSection ? 'shrink-0 w-[280px] sm:w-[300px]' : '';
+
+  useEffect(() => {
+    if (!singleEnquiryPerSection) return undefined;
+    const pausedSet = new WeakSet();
+    const cleanups = [];
+
+    const els = Object.values(sectionRefs.current).filter(Boolean);
+    els.forEach((el) => {
+      const onEnter = () => pausedSet.add(el);
+      const onLeave = () => pausedSet.delete(el);
+      el.addEventListener('mouseenter', onEnter);
+      el.addEventListener('mouseleave', onLeave);
+      cleanups.push(() => {
+        el.removeEventListener('mouseenter', onEnter);
+        el.removeEventListener('mouseleave', onLeave);
+      });
+    });
+
+    let rafId;
+    let lastTime = performance.now();
+    const speedPxPerSec = 35;
+
+    const tick = (now) => {
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+      Object.values(sectionRefs.current).forEach((el) => {
+        if (!el || pausedSet.has(el)) return;
+        const half = el.scrollWidth / 2;
+        if (half <= 2 || el.scrollWidth <= el.clientWidth + 2) return;
+        if (el.scrollLeft <= 1) {
+          el.scrollLeft = half;
+        } else {
+          el.scrollLeft -= speedPxPerSec * dt;
+        }
+      });
+      rafId = requestAnimationFrame(tick);
+    };
+
+    rafId = requestAnimationFrame(tick);
+    return () => {
+      cancelAnimationFrame(rafId);
+      cleanups.forEach((fn) => fn());
+    };
+  }, [singleEnquiryPerSection]);
 
   const getCoursesForCategory = (categoryName) => {
     const builtins = BUILTIN_COURSES

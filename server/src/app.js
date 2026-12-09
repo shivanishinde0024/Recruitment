@@ -89,7 +89,7 @@ if (NODE_ENV !== 'production') {
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>Success Quest Recruitment API Documentation</title>
+  <title>Success Quest & Academy API Documentation</title>
   <link rel="stylesheet" href="https://unpkg.com/swagger-ui-dist@5.11.0/swagger-ui.css" />
   <style>
     body { margin: 0; background: #fafafa; }

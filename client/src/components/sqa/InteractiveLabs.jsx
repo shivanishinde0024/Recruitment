@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import SqaMedallion from './SqaMedallion';
 import api from '../../services/api';
+import AutoScrollRow from './AutoScrollRow';
 import { toast } from 'react-toastify';
 import { ShieldCheck, CheckCircle, ArrowRight, Wrench, FileText } from 'lucide-react';
 
@@ -403,7 +404,7 @@ export default function InteractiveLabs({
               {tool3.title || 'Digital Certificate & Seal Authentication'}
             </h2>
             <p className="text-xs text-slate-500 font-medium">
-              {tool3.subtitle || 'Real-time credential lookup stamped with the official Success Quest Recruitment embossed seal.'}
+              {tool3.subtitle || 'Real-time credential lookup stamped with the official Success Quest & Academy embossed seal.'}
             </p>
           </div>
 
@@ -505,7 +506,7 @@ export default function InteractiveLabs({
                 Latest Tools &amp; Labs
               </h2>
               <p className="text-xs sm:text-sm text-slate-600 mb-0">
-                Explore newly added tools, calculators, and career utilities from Success Quest Recruitment.
+                Explore newly added tools, calculators, and career utilities from Success Quest & Academy.
               </p>
             </div>
             {onlyCustomTools && (
@@ -531,6 +532,65 @@ export default function InteractiveLabs({
                 Add new tools from Admin → Website Management → Tools to showcase them here.
               </p>
             </div>
+          ) : onlyCustomTools ? (
+              <AutoScrollRow itemClassName="shrink-0 w-[300px] sm:w-[350px]">
+                {customTools.map((tool) => (
+                  <article
+                    key={tool.id}
+                    className="w-full h-full rounded-2xl border border-slate-200/80 bg-white shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 overflow-hidden flex flex-col text-left"
+                  >
+                    {/* Full-Bleed Image & Floating Badge */}
+                    <div className="relative w-full h-48 bg-[#EBE6DD] overflow-hidden">
+                      {tool.image_url ? (
+                        <img
+                          src={tool.image_url}
+                          alt={tool.title}
+                          className="w-full h-48 object-cover"
+                        />
+                      ) : (
+                        <div className="w-full h-48 flex items-center justify-center">
+                          <Wrench className="w-10 h-10 text-[#005B52]/70" />
+                        </div>
+                      )}
+                      <span className="absolute top-3 left-3 bg-black/45 backdrop-blur-md text-white text-xs font-semibold px-3 py-1 rounded-full flex items-center gap-1.5 uppercase">
+                        <Wrench className="w-3.5 h-3.5" />
+                        {tool.category || 'TOOL'}
+                      </span>
+                    </div>
+
+                    {/* Content Body */}
+                    <div className="p-4 flex flex-col flex-1">
+                      <h3 className="text-lg font-bold text-slate-900 leading-snug line-clamp-2 mb-0">
+                        {tool.title}
+                      </h3>
+
+                      <p className="text-sm text-slate-500 mt-0.5 line-clamp-2 mb-0">
+                        {tool.description}
+                      </p>
+
+                      {/* Side-by-Side Action Buttons */}
+                      <div className="mt-4 grid grid-cols-2 gap-2.5">
+                        <button
+                          type="button"
+                          onClick={() => setDescTool(tool)}
+                          className="h-10 px-3 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-800 font-medium flex items-center justify-center gap-1.5 transition text-sm whitespace-nowrap cursor-pointer"
+                        >
+                          <FileText className="w-4 h-4 shrink-0" />
+                          <span>View Description</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleOpenToolInquiry(tool.title)}
+                          className="h-10 px-3 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white font-medium flex items-center justify-center gap-1.5 transition text-sm whitespace-nowrap border-0 cursor-pointer"
+                        >
+                          <span>Inquiry</span>
+                          <span aria-hidden="true">→</span>
+                        </button>
+                      </div>
+                    </div>
+                  </article>
+                ))}
+              </AutoScrollRow>
           ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 {customTools.map((tool) => (

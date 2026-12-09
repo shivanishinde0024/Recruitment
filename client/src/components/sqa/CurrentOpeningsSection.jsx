@@ -3,6 +3,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import api from '../../services/api';
+import AutoScrollRow from './AutoScrollRow';
 import {
   Briefcase,
   Building2,
@@ -281,6 +282,126 @@ export default function CurrentOpeningsSection({
         </div>
       ) : (
         <>
+          {limit ? (
+            <AutoScrollRow itemClassName="shrink-0 w-[310px] sm:w-[360px]">
+              {displayedJobs.map((job) => {
+                const salaryLabel = formatSalary(job.salary_min, job.salary_max, job.currency);
+                const modeLabel = WORK_MODE_LABELS[job.work_mode] || 'On-site';
+                const cleanDesc = stripHtml(job.description);
+                const allSkills = job.skills || [];
+                const visibleSkills = allSkills.slice(0, 3);
+                const extraSkillCount = Math.max(0, allSkills.length - 3);
+                const postedDateStr = formatPostedDate(job.created_at);
+                const deptOrCat = [job.department, job.category].filter(Boolean).join(' / ');
+
+                return (
+                  <article
+                    key={job.id}
+                    className="bg-white border border-slate-200 rounded-2xl shadow-sm p-[20px] flex flex-col gap-[12px] hover:border-teal-700 hover:shadow-md transition-all duration-200 h-full"
+                  >
+                    {/* PHASE 3A: Top Header Row (Job ID Left | Work Mode & Openings Right) */}
+                    <div className="flex items-center justify-between gap-[8px] flex-wrap">
+                      <span className="px-[8px] py-[2px] rounded bg-slate-100 text-slate-700 font-mono text-[10.5px] font-bold border border-slate-200">
+                        {job.job_code}
+                      </span>
+                      <div className="flex items-center gap-[6px]">
+                        <span className="px-[8px] py-[2px] rounded-full text-[10.5px] font-semibold bg-teal-50 text-teal-700">
+                          {modeLabel}
+                        </span>
+                        <span className="px-[8px] py-[2px] rounded-full text-[10.5px] font-semibold bg-amber-50 text-amber-700">
+                          {job.positions_required}{' '}
+                          {job.positions_required === 1 ? 'Opening' : 'Openings'}
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* PHASE 3B: Company & Job Title Row */}
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="w-10 h-10 rounded-xl bg-teal-50 border border-teal-100 flex items-center justify-center shrink-0 overflow-hidden">
+                        <Building2 className="w-5 h-5 text-teal-700" />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <h3 className="text-sm font-bold text-slate-900 truncate mb-0">
+                          {job.title}
+                        </h3>
+                        {deptOrCat && (
+                          <p className="text-xs text-slate-500 truncate mb-0">
+                            {deptOrCat}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* PHASE 4: Compact Inline Metadata & Salary Bar */}
+                    <div className="bg-slate-50/80 border border-slate-100 rounded-lg px-3 py-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs">
+                      <span className="text-slate-600">
+                        {[job.location, job.experience, job.job_type, job.qualification]
+                          .filter(Boolean)
+                          .join(' • ')}
+                      </span>
+                      {salaryLabel && (
+                        <span className="text-teal-700 font-semibold whitespace-nowrap">
+                          {salaryLabel}
+                        </span>
+                      )}
+                    </div>
+
+                    {/* PHASE 5A: 2-Line Description */}
+                    {cleanDesc && (
+                      <p className="line-clamp-2 text-xs text-slate-500 mb-0">
+                        {cleanDesc}
+                      </p>
+                    )}
+
+                    {/* PHASE 5B: Skills Tags */}
+                    {visibleSkills.length > 0 && (
+                      <div className="flex items-center gap-1.5 overflow-hidden">
+                        {visibleSkills.map((skill, idx) => (
+                          <span
+                            key={idx}
+                            className="text-[11px] px-2 py-0.5 rounded bg-slate-100 text-slate-700 whitespace-nowrap"
+                          >
+                            {typeof skill === 'string' ? skill : skill?.name}
+                          </span>
+                        ))}
+                        {extraSkillCount > 0 && (
+                          <span className="text-[11px] px-2 py-0.5 rounded bg-slate-100 text-slate-500 whitespace-nowrap">
+                            +{extraSkillCount} more
+                          </span>
+                        )}
+                      </div>
+                    )}
+
+                    {/* PHASE 6: Footer */}
+                    <div className="mt-auto border-t border-slate-100 pt-3 flex items-center justify-between gap-2">
+                      <span className="text-[11px] text-slate-400">
+                        Posted {postedDateStr}
+                      </span>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setSelectedJob(job)}
+                          className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition cursor-pointer"
+                        >
+                          Details
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onOpenApply &&
+                            onOpenApply(`${job.title} - ${job.company_name} (${job.job_code})`)
+                          }
+                          className="px-3 py-1.5 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-xs font-semibold transition border-0 cursor-pointer"
+                        >
+                          Apply Now →
+                        </button>
+                      </div>
+                    </div>
+                  </article>
+                );
+              })}
+            </AutoScrollRow>
+          ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 max-w-7xl mx-auto">
             {displayedJobs.map((job) => {
               const salaryLabel = formatSalary(job.salary_min, job.salary_max, job.currency);
@@ -413,8 +534,7 @@ export default function CurrentOpeningsSection({
               );
             })}
           </div>
-
-          {/* View More Jobs CTA on Landing Page */}
+          )}
           {showViewMore && (
             <div className="mt-[28px] text-center">
               <Link

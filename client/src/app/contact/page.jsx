@@ -113,7 +113,7 @@ export default function PublicContactPage() {
                     </div>
                     <div>
                       <h2 className="text-lg font-serif font-bold text-slate-900 mb-0">
-                        {contact.org_name || 'Success Quest Recruitment'}
+                        {contact.org_name || 'Success Quest & Academy'}
                       </h2>
                       <p className="text-xs text-slate-500 mb-0">Official Support &amp; Placement Desk</p>
                     </div>

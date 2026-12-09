@@ -81,7 +81,7 @@ const DEFAULT_TOOLS_CONFIG = {
     enabled: true,
     badge: 'Verifiable Credentials',
     title: 'Digital Certificate & Seal Authentication',
-    subtitle: 'Real-time credential lookup stamped with the official Success Quest Recruitment embossed seal.',
+    subtitle: 'Real-time credential lookup stamped with the official Success Quest & Academy embossed seal.',
     default_code: 'SQA-2026-AI01',
     image_url: ''
   },
@@ -98,14 +98,14 @@ const DEFAULT_SETTINGS = {
   smtp_port: String(env.SMTP_PORT || 587),
   smtp_user: env.SMTP_USER || 'no-reply@portal.com',
   smtp_pass: '',
-  mail_from: env.MAIL_FROM || 'Success Quest Recruitment <no-reply@portal.com>',
+  mail_from: env.MAIL_FROM || 'Success Quest & Academy <no-reply@portal.com>',
   daily_reminder_hour: '9',
 
   // Website Management Defaults
   website_slides: JSON.stringify(DEFAULT_SLIDES),
   about_heading: 'Nurturing Young Minds & Connecting Talent With Opportunity',
   about_intro:
-    'Success Quest Recruitment is an integrated career launchpad and enterprise staffing platform guiding students, professionals, and hiring partners from day one to confirmed placement.',
+    'Success Quest & Academy is an integrated career launchpad and enterprise staffing platform guiding students, professionals, and hiring partners from day one to confirmed placement.',
   about_image_url:
     'https://images.unsplash.com/photo-1521737711867-e3b97375f902?auto=format&fit=crop&w=1200&q=80',
   about_mission:
@@ -115,7 +115,7 @@ const DEFAULT_SETTINGS = {
   about_objectives: JSON.stringify(DEFAULT_ABOUT_OBJECTIVES),
   about_why_choose_us: JSON.stringify(DEFAULT_WHY_CHOOSE_US),
 
-  contact_org_name: 'Success Quest Recruitment',
+  contact_org_name: 'Success Quest & Academy',
   contact_email: 'successquestacademy@gmail.com',
   contact_phone: '+91 8956690129',
   contact_alt_phone: '+91 8552870414',

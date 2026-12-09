@@ -92,7 +92,7 @@ export default function ConsultationModal({
 
         <div className="space-y-1">
           <span className="text-[10px] font-bold uppercase tracking-wider text-brand-teal">
-            Success Quest Recruitment
+            Success Quest & Academy
           </span>
           <h3 className="font-serif font-bold text-xl text-slate-900 mb-0">Book Guidance &amp; Advisory</h3>
           <p className="text-xs text-slate-500 mb-0">

@@ -16,6 +16,8 @@ export default function InquiriesView({
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState(initialCategory);
+  const [courseFilter, setCourseFilter] = useState('ALL');
+  const [courseOptions, setCourseOptions] = useState([]);
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [selectedLead, setSelectedLead] = useState(null);
   const [updatingId, setUpdatingId] = useState(null);
@@ -27,11 +29,19 @@ export default function InquiriesView({
       const params = new URLSearchParams();
       if (search) params.append('search', search);
       if (categoryFilter !== 'ALL') params.append('category', categoryFilter);
+      if (courseFilter !== 'ALL') params.append('course', courseFilter);
       if (statusFilter !== 'ALL') params.append('status', statusFilter);
 
       const res = await api.get(`/sqa/leads?${params.toString()}`);
       if (res.data?.success) {
-        setLeads(res.data.data || []);
+        const fetchedLeads = res.data.data || [];
+        setLeads(fetchedLeads);
+        if (categoryFilter !== 'ALL' && courseFilter === 'ALL') {
+          const uniqueCourses = Array.from(
+            new Set(fetchedLeads.map((l) => (l.subStream || '').trim()).filter(Boolean))
+          ).sort();
+          setCourseOptions(uniqueCourses);
+        }
         if (res.data.meta?.stats) {
           setStats(res.data.meta.stats);
         }
@@ -42,7 +52,7 @@ export default function InquiriesView({
     } finally {
       setLoading(false);
     }
-  }, [search, categoryFilter, statusFilter]);
+  }, [search, categoryFilter, courseFilter, statusFilter]);
 
   useEffect(() => {
     fetchLeads();
@@ -261,22 +271,54 @@ export default function InquiriesView({
 
             {/* Category Select */}
             {!lockCategory && (
-              <select
-                className="form-select form-select-sm w-auto"
-                value={categoryFilter}
-                onChange={(e) => setCategoryFilter(e.target.value)}
-              >
-                <option value="ALL">All Pillars / Categories</option>
-                <option value="Tool Inquiry">🛠️ Tool Inquiry</option>
-                <option value="Career Roadmap">🧭 Career Roadmap</option>
-                <option value="Professional Skill Certifications">🎓 Skill Certifications</option>
-                <option value="Engineering & Emerging Technologies">⚡ Engineering &amp; Tech</option>
-                <option value="Creative Design & Media Studies">🎨 Creative Design &amp; Media</option>
-                <option value="Corporate Placement & Matching">💼 Corporate Placement &amp; Matching</option>
-                <option value="Start-up & Market Research Cell">🚀 Start-up &amp; Research</option>
-                <option value="Executive & Soft Skills Lab">🗣️ Soft Skills Lab</option>
-                <option value="General Strategic Guidance">🌐 General Consultation</option>
-              </select>
+              <>
+                <select
+                  className="form-select form-select-sm w-auto"
+                  value={categoryFilter}
+                  onChange={(e) => {
+                    setCategoryFilter(e.target.value);
+                    setCourseFilter('ALL');
+                    setCourseOptions([]);
+                  }}
+                >
+                  <option value="ALL">All Pillars / Categories</option>
+                  <option value="Tool Inquiry">🛠️ Tool Inquiry</option>
+                  <option value="Career Roadmap">🧭 Career Roadmap</option>
+                  <option value="Professional Skill Certifications">🎓 Skill Certifications</option>
+                  <option value="Engineering & Emerging Technologies">⚡ Engineering &amp; Tech</option>
+                  <option value="Creative Design & Media Studies">🎨 Creative Design &amp; Media</option>
+                  <option value="Corporate Placement & Matching">💼 Corporate Placement &amp; Matching</option>
+                  <option value="Start-up & Market Research Cell">🚀 Start-up &amp; Research</option>
+                  <option value="Executive & Soft Skills Lab">🗣️ Soft Skills Lab</option>
+                  <option value="General Strategic Guidance">🌐 General Consultation</option>
+                </select>
+
+                {/* Dependent Course / Title Select */}
+                <select
+                  className="form-select form-select-sm w-auto"
+                  style={{ minWidth: '190px', maxWidth: '280px' }}
+                  value={courseFilter}
+                  disabled={categoryFilter === 'ALL'}
+                  onChange={(e) => setCourseFilter(e.target.value)}
+                >
+                  {categoryFilter === 'ALL' ? (
+                    <option value="ALL">Select Category First</option>
+                  ) : loading && courseOptions.length === 0 ? (
+                    <option value="ALL">Loading...</option>
+                  ) : courseOptions.length === 0 ? (
+                    <option value="ALL">No Courses/Titles Available</option>
+                  ) : (
+                    <>
+                      <option value="ALL">All Courses / Titles</option>
+                      {courseOptions.map((c) => (
+                        <option key={c} value={c}>
+                          {c}
+                        </option>
+                      ))}
+                    </>
+                  )}
+                </select>
+              </>
             )}
           </div>
         </div>
