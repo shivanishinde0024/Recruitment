@@ -5,7 +5,7 @@ import Link from 'next/link';
 import SqaMedallion from './SqaMedallion';
 import api from '../../services/api';
 import { toast } from 'react-toastify';
-import { ShieldCheck, CheckCircle, ArrowRight, Wrench } from 'lucide-react';
+import { ShieldCheck, CheckCircle, ArrowRight, Wrench, FileText } from 'lucide-react';
 
 export default function InteractiveLabs({
   includeUnitEconomics = true,
@@ -536,58 +536,58 @@ export default function InteractiveLabs({
                 {customTools.map((tool) => (
                   <article
                     key={tool.id}
-                    className="w-full max-w-[370px] mx-auto h-full bg-white rounded-[16px] border border-[#E5E7EB] shadow-[0_4px_12px_rgba(0,0,0,0.05)] hover:-translate-y-1 hover:shadow-[0_12px_24px_rgba(0,0,0,0.09)] hover:border-[#D1D5DB] transition-all duration-200 p-[20px] flex flex-col text-left"
+                    className="w-full max-w-[380px] mx-auto rounded-2xl border border-slate-200/80 bg-white shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 overflow-hidden flex flex-col text-left"
                   >
-                      {/* 175px Product Image Container */}
-                      <div className="w-full h-[175px] rounded-[12px] bg-[#EBE6DD] flex items-center justify-center overflow-hidden">
-                        {tool.image_url ? (
-                          <img
-                            src={tool.image_url}
-                            alt={tool.title}
-                            className="max-w-full max-h-full object-contain"
-                          />
-                        ) : (
-                            <div className="w-12 h-12 rounded-xl bg-white/85 flex items-center justify-center shadow-xs">
-                              <Wrench className="w-6 h-6 text-[#005F5B]" />
-                            </div>
-                    )}
-                          </div>
-
-                        {/* Category Badge */}
-                        <div className="mt-[12px] leading-none">
-                          <span className="inline-block bg-[#E6F4F1] text-[#005F5B] text-[11px] font-bold tracking-[0.05em] leading-none uppercase rounded-[6px] px-2.5 py-1">
-                            {tool.category || 'TOOL'}
-                          </span>
+                    {/* Full-Bleed Image & Floating Badge */}
+                    <div className="relative w-full h-48 bg-[#EBE6DD] overflow-hidden">
+                      {tool.image_url ? (
+                        <img
+                          src={tool.image_url}
+                          alt={tool.title}
+                          className="w-full h-48 object-cover"
+                        />
+                      ) : (
+                        <div className="w-full h-48 flex items-center justify-center">
+                          <Wrench className="w-10 h-10 text-[#005B52]/70" />
                         </div>
+                      )}
+                      <span className="absolute top-3 left-3 bg-black/45 backdrop-blur-md text-white text-xs font-semibold px-3 py-1 rounded-full flex items-center gap-1.5 uppercase">
+                        <Wrench className="w-3.5 h-3.5" />
+                        {tool.category || 'TOOL'}
+                      </span>
+                    </div>
 
-                            {/* Product Title & Description */}
-                            <div className="flex-1">
-                              <h3 className="mt-[10px] font-sans text-[20px] font-bold text-[#111827] leading-snug line-clamp-2 text-left mb-0">
-                                {tool.title}
-                              </h3>
-                                <p className="mt-[6px] font-sans text-[14px] font-normal text-[#4B5563] leading-[1.5] line-clamp-3 text-left mb-0">
-                                  {tool.description}
-                                </p>
-                            </div>
+                    {/* Content Body */}
+                    <div className="p-4 flex flex-col">
+                      <h3 className="text-lg font-bold text-slate-900 leading-snug line-clamp-2 mb-0">
+                        {tool.title}
+                      </h3>
 
-                              {/* Action Buttons */}
-                              <div className="mt-auto pt-[16px] flex items-center gap-[10px] w-full">
-                                <button
-                                  type="button"
-                                  onClick={() => setDescTool(tool)}
-                                  className="flex-1 h-[44px] px-3 rounded-[10px] bg-[#ECEEF2] hover:bg-[#E2E5EB] text-[#1F2937] text-[14px] font-medium leading-none transition-colors duration-200 border-0 cursor-pointer flex items-center justify-center text-center whitespace-nowrap"
-                                >
-                                  View Description
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => handleOpenToolInquiry(tool.title)}
-                                  className="flex-1 h-[44px] px-3 rounded-[10px] bg-[#005F5B] hover:bg-[#004A47] text-white text-[14px] font-medium leading-none transition-colors duration-200 border-0 cursor-pointer flex items-center justify-center text-center whitespace-nowrap"
-                                >
-                                  Inquiry
-                                </button>
-                              </div>
-                            </article>
+                      <p className="text-sm text-slate-500 mt-0.5 line-clamp-2 mb-0">
+                        {tool.description}
+                      </p>
+
+                      {/* Side-by-Side Action Buttons */}
+                      <div className="mt-4 grid grid-cols-2 gap-2.5">
+                        <button
+                          type="button"
+                          onClick={() => setDescTool(tool)}
+                          className="h-10 px-3 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-800 font-medium flex items-center justify-center gap-1.5 transition text-sm whitespace-nowrap cursor-pointer"
+                        >
+                          <FileText className="w-4 h-4 shrink-0" />
+                          <span>View Description</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleOpenToolInquiry(tool.title)}
+                          className="h-10 px-3 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white font-medium flex items-center justify-center gap-1.5 transition text-sm whitespace-nowrap border-0 cursor-pointer"
+                        >
+                          <span>Inquiry</span>
+                          <span aria-hidden="true">→</span>
+                        </button>
+                      </div>
+                    </div>
+                  </article>
               ))}
                         </div>
           )}

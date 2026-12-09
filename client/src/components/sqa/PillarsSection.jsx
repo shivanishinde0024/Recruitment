@@ -1,7 +1,7 @@
 // Generated Pillars Section from SQA HTML
 'use client';
 
-import React from 'react';
+import React, { useRef } from 'react';
 import CurrentOpeningsSection from './CurrentOpeningsSection';
 import StartupResearchSection from './StartupResearchSection';
 import { BUILTIN_COURSES } from '../../config/defaultCourses';
@@ -11,7 +11,9 @@ import {
   Sparkles,
   ArrowRight,
   CheckCircle2,
-  Check
+  Check,
+  ChevronLeft,
+  ChevronRight
 } from 'lucide-react';
 
 const CERT_STYLES = {
@@ -44,9 +46,47 @@ export default function PillarsSection({
   singleEnquiryPerSection = false
 }) {
   const overrides = coursesConfig?.builtin_overrides || {};
+  const customCategories = Array.isArray(coursesConfig?.custom_categories)
+    ? coursesConfig.custom_categories
+    : [];
   const allCustomCourses = Array.isArray(coursesConfig?.custom_courses)
     ? coursesConfig.custom_courses.filter((c) => c && c.enabled !== false)
     : [];
+
+  const sectionRefs = useRef({});
+  const scrollSection = (key, delta) => {
+    const el = sectionRefs.current[key];
+    if (el) el.scrollBy({ left: delta, behavior: 'smooth' });
+  };
+
+  const renderScrollControls = (key) => {
+    if (!singleEnquiryPerSection) return null;
+    return (
+      <div className="flex items-center justify-end gap-2 mb-4">
+        <button
+          type="button"
+          onClick={() => scrollSection(key, -320)}
+          aria-label={`Scroll ${key} left`}
+          className="w-9 h-9 rounded-xl bg-white border border-slate-200 hover:border-teal-500 text-slate-700 flex items-center justify-center shadow-sm transition cursor-pointer"
+        >
+          <ChevronLeft className="w-4 h-4" />
+        </button>
+        <button
+          type="button"
+          onClick={() => scrollSection(key, 320)}
+          aria-label={`Scroll ${key} right`}
+          className="w-9 h-9 rounded-xl bg-white border border-slate-200 hover:border-teal-500 text-slate-700 flex items-center justify-center shadow-sm transition cursor-pointer"
+        >
+          <ChevronRight className="w-4 h-4" />
+        </button>
+      </div>
+    );
+  };
+
+  const homeScrollRowClass = singleEnquiryPerSection
+    ? 'flex gap-6 overflow-x-auto no-scrollbar pb-2 mx-auto w-fit max-w-full'
+    : 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6';
+  const homeCardSizeClass = singleEnquiryPerSection ? 'shrink-0 w-[280px] sm:w-[300px]' : '';
 
   const getCoursesForCategory = (categoryName) => {
     const builtins = BUILTIN_COURSES
@@ -66,7 +106,7 @@ export default function PillarsSection({
     return customs.map((course) => (
       <div
         key={course.id}
-        className="bg-white border border-slate-200 rounded-3xl shadow-sm overflow-hidden flex flex-col justify-between hover:border-brand-accent transition group"
+        className={`${homeCardSizeClass} bg-white border border-slate-200 rounded-3xl shadow-sm overflow-hidden flex flex-col justify-between hover:border-brand-accent transition group`}
       >
         <div>
           {course.image_url && (
@@ -74,6 +114,9 @@ export default function PillarsSection({
               <img
                 src={course.image_url}
                 alt={course.title}
+                onError={(e) => {
+                  e.currentTarget.style.display = 'none';
+                }}
                 className="w-full h-full object-cover group-hover:scale-105 transition duration-500"
               />
               {course.badge && (
@@ -126,6 +169,45 @@ export default function PillarsSection({
 
   return (
     <>
+      {/* Custom Course Categories (Rendered Above Career Roadmap) */}
+      {customCategories.map((catName) => {
+        const catData = getCoursesForCategory(catName);
+        if (catData.customs.length === 0 && catData.builtins.length === 0) return null;
+        return (
+          <section
+            key={catName}
+            className="py-8 border-b border-slate-200 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8"
+          >
+            <div className="text-center max-w-3xl mx-auto mb-10 space-y-2">
+              <span className="text-xs font-bold uppercase tracking-widest text-brand-teal">
+                Featured Category
+              </span>
+              <h2 className="text-3xl sm:text-4xl font-serif font-black text-slate-900">
+                {catName}
+              </h2>
+            </div>
+
+            {renderScrollControls(catName)}
+            <div ref={(el) => { sectionRefs.current[catName] = el; }} className={homeScrollRowClass}>
+              {renderCustomCourseCards(catData.customs, catName)}
+            </div>
+
+            {singleEnquiryPerSection && (
+              <div className="mt-8 text-center">
+                <button
+                  type="button"
+                  onClick={() => onOpenConsultation(catName, catName)}
+                  className="inline-flex items-center gap-2 px-7 py-3 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-700 hover:from-emerald-700 hover:to-teal-800 text-white font-bold text-xs sm:text-sm shadow-md transition border-0 cursor-pointer"
+                >
+                  <span>Enquiry for {catName}</span>
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+              </div>
+            )}
+          </section>
+        );
+      })}
+
       {/* Strategic Pillar 1: Career Roadmap */}
       <section id="pillar-roadmap" style={{ scrollMarginTop: '76px' }} className="py-8 border-b border-slate-200 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="text-center max-w-3xl mx-auto mb-14 space-y-2">
@@ -134,9 +216,10 @@ export default function PillarsSection({
           <p className="text-xs sm:text-sm text-slate-600 font-medium">&ldquo;Eliminate guesswork with structured, industry-aligned career mapping designed around your strengths and emerging market trends.&rdquo;</p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        {renderScrollControls('roadmap')}
+        <div ref={(el) => { sectionRefs.current['roadmap'] = el; }} className={homeScrollRowClass}>
           {roadmapData.builtins.map((course) => (
-            <div key={course.id} className="bg-white border border-slate-200 rounded-3xl shadow-sm overflow-hidden shadow-xl flex flex-col justify-between hover:border-brand-accent transition group">
+            <div key={course.id} className={`${homeCardSizeClass} bg-white border border-slate-200 rounded-3xl shadow-sm overflow-hidden shadow-xl flex flex-col justify-between hover:border-brand-accent transition group`}>
               <div>
                 {course.image_url && (
                   <div className="relative h-44 overflow-hidden">
@@ -206,12 +289,13 @@ export default function PillarsSection({
           <p className="text-xs sm:text-sm text-slate-600 font-medium">&ldquo;Gain tangible, employer-demanded technical and managerial credentials that validate your competence from day one.&rdquo;</p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-[24px]">
+        {renderScrollControls('certifications')}
+        <div ref={(el) => { sectionRefs.current['certifications'] = el; }} className={singleEnquiryPerSection ? homeScrollRowClass : 'grid grid-cols-1 md:grid-cols-3 gap-[24px]'}>
           {certData.builtins.map((course) => {
             const style = CERT_STYLES[course.id] || CERT_STYLES['cert-1'];
             const IconComp = style.icon;
             return (
-              <article key={course.id} className="bg-white border border-slate-200 rounded-3xl shadow-sm hover:shadow-xl hover:border-brand-accent transition-all duration-200 group flex flex-col overflow-hidden">
+              <article key={course.id} className={`${homeCardSizeClass} bg-white border border-slate-200 rounded-3xl shadow-sm hover:shadow-xl hover:border-brand-accent transition-all duration-200 group flex flex-col overflow-hidden`}>
                 {course.image_url && (
                   <div className="relative h-40 overflow-hidden">
                     <img src={course.image_url} alt={course.title} className="w-full h-full object-cover" />
@@ -281,11 +365,12 @@ export default function PillarsSection({
           <p className="text-xs sm:text-sm text-slate-600 font-medium">&ldquo;Master high-stakes communication, leadership dynamics, emotional intelligence, and executive presence to lead in any room.&rdquo;</p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-[20px]">
+        {renderScrollControls('softskills')}
+        <div ref={(el) => { sectionRefs.current['softskills'] = el; }} className={singleEnquiryPerSection ? homeScrollRowClass : 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-[20px]'}>
           {softData.builtins.map((card, idx) => (
             <article
               key={card.id}
-              className="bg-white border border-slate-200 rounded-3xl shadow-sm hover:shadow-xl hover:border-emerald-400 transition-all duration-200 group flex flex-col overflow-hidden"
+              className={`${homeCardSizeClass} bg-white border border-slate-200 rounded-3xl shadow-sm hover:shadow-xl hover:border-emerald-400 transition-all duration-200 group flex flex-col overflow-hidden`}
             >
               {card.image_url && (
                 <div className="relative h-36 overflow-hidden">
@@ -351,11 +436,12 @@ export default function PillarsSection({
           <p className="text-xs sm:text-sm text-slate-600 font-medium">&ldquo;Move seamlessly from preparation to performance with curated corporate exposure, live internship pipelines, and dedicated placement support.&rdquo;</p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-[16px]">
+        {renderScrollControls('placements')}
+        <div ref={(el) => { sectionRefs.current['placements'] = el; }} className={singleEnquiryPerSection ? homeScrollRowClass : 'grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-[16px]'}>
           {placeData.builtins.map((card, idx) => (
             <article
               key={card.id}
-              className="bg-white border border-slate-200 rounded-2xl shadow-sm hover:shadow-lg hover:border-brand-teal transition-all duration-200 group flex flex-col overflow-hidden"
+              className={`${homeCardSizeClass} bg-white border border-slate-200 rounded-2xl shadow-sm hover:shadow-lg hover:border-brand-teal transition-all duration-200 group flex flex-col overflow-hidden`}
             >
               {card.image_url && (
                 <div className="relative h-32 overflow-hidden">

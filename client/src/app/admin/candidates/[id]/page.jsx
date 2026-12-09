@@ -27,6 +27,7 @@ export default function CandidateDetailPage() {
   const [resumeLoading, setResumeLoading] = useState(false);
   const [resumePreviewUrl, setResumePreviewUrl] = useState(null);
   const [resumeMimeType, setResumeMimeType] = useState('');
+  const [resumeDocxParagraphs, setResumeDocxParagraphs] = useState(null);
 
   // Map to Job Requisition Modal State (Multi-Select)
   const [mapModalOpen, setMapModalOpen] = useState(false);
@@ -51,11 +52,20 @@ export default function CandidateDetailPage() {
     if (!candidate) return;
     setResumeModalOpen(true);
     setResumeLoading(true);
+    setResumeDocxParagraphs(null);
     if (resumePreviewUrl) {
       URL.revokeObjectURL(resumePreviewUrl);
       setResumePreviewUrl(null);
     }
+    const fileNameLower = (candidate.resume_original_name || candidate.resume_path || '').toLowerCase();
     try {
+      if (fileNameLower.endsWith('.docx')) {
+        const res = await api.get(`/candidates/${candidate.id}/resume?preview=1`);
+        if (res.data?.success && Array.isArray(res.data?.data?.paragraphs)) {
+          setResumeDocxParagraphs(res.data.data.paragraphs);
+          return;
+        }
+      }
       const res = await api.get(`/candidates/${candidate.id}/resume`, {
         responseType: 'blob'
       });
@@ -347,6 +357,16 @@ export default function CandidateDetailPage() {
                     <div className="spinner-border text-primary" role="status" />
                     <div className="small text-muted mt-2">Loading resume preview...</div>
                   </div>
+                ) : resumeDocxParagraphs ? (
+                  <div className="w-100 h-100 overflow-auto p-4 p-md-5 bg-white">
+                    <div className="mx-auto" style={{ maxWidth: '760px' }}>
+                      {resumeDocxParagraphs.map((para, i) => (
+                        <p key={i} className="text-dark small mb-2 lh-base">
+                          {para}
+                        </p>
+                      ))}
+                    </div>
+                  </div>
                 ) : resumePreviewUrl && resumeMimeType.includes('pdf') ? (
                   <iframe
                     src={resumePreviewUrl}
@@ -384,7 +404,7 @@ export default function CandidateDetailPage() {
       {/* MAP TO JOB REQUISITION MODAL */}
       {mapModalOpen && (
         <div className="modal show d-block" tabIndex="-1" style={{ backgroundColor: 'rgba(0,0,0,0.55)' }}>
-          <div className="modal-dialog modal-lg modal-dialog-centered">
+          <div className="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
             <form className="modal-content border-0 shadow" onSubmit={handleConfirmMapJob}>
               <div className="modal-header">
                 <h5 className="modal-title fw-bold mb-0">Map Candidate to Job Requisition</h5>

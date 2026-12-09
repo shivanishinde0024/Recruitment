@@ -1,5 +1,6 @@
 const fs = require('fs');
 const path = require('path');
+const AdmZip = require('adm-zip');
 const PDFDocument = require('pdfkit');
 const asyncHandler = require('../../utils/asyncHandler');
 const { ok, created } = require('../../utils/response');
@@ -134,6 +135,33 @@ const downloadResume = asyncHandler(async (req, res) => {
   const { filePath, filename, candidate } = await candidatesService.streamResume(req.params.id, req.user);
 
   const resolvedPath = resolveExistingFilePath(filePath);
+  if (req.query.preview === '1' && resolvedPath && /\.docx$/i.test(filename || resolvedPath)) {
+    try {
+      const zip = new AdmZip(resolvedPath);
+      const xmlEntry = zip.getEntry('word/document.xml');
+      if (xmlEntry) {
+        const xml = xmlEntry.getData().toString('utf8');
+        const paragraphs = xml
+          .split(/<\/w:p>/i)
+          .map((p) =>
+            p
+              .replace(/<[^>]+>/g, ' ')
+              .replace(/&amp;/g, '&')
+              .replace(/&lt;/g, '<')
+              .replace(/&gt;/g, '>')
+              .replace(/&quot;/g, '"')
+              .replace(/&#39;/g, "'")
+              .replace(/\s+/g, ' ')
+              .trim()
+          )
+          .filter(Boolean);
+        return ok(res, { type: 'docx', filename, paragraphs }, 'Resume preview extracted');
+      }
+    } catch (err) {
+      console.error('DOCX preview parse error:', err);
+    }
+  }
+
   if (resolvedPath) {
     return res.download(resolvedPath, filename);
   }
