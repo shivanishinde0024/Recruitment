@@ -533,8 +533,8 @@ export default function InteractiveLabs({
               </p>
             </div>
           ) : onlyCustomTools ? (
-              <AutoScrollRow itemClassName="shrink-0 w-[300px] sm:w-[350px]">
-                {customTools.map((tool) => (
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                {customTools.slice(0, 3).map((tool) => (
                   <article
                     key={tool.id}
                     className="w-full h-full rounded-2xl border border-slate-200/80 bg-white shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 overflow-hidden flex flex-col text-left"
@@ -590,7 +590,7 @@ export default function InteractiveLabs({
                     </div>
                   </article>
                 ))}
-              </AutoScrollRow>
+              </div>
           ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 {customTools.map((tool) => (

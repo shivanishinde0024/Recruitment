@@ -34,7 +34,13 @@ export default function InquiriesView({
 
       const res = await api.get(`/sqa/leads?${params.toString()}`);
       if (res.data?.success) {
-        const fetchedLeads = res.data.data || [];
+        const rawLeads = res.data.data || [];
+        const fetchedLeads =
+          categoryFilter === 'Tool Inquiry'
+            ? rawLeads
+            : rawLeads.filter(
+                (l) => (l.serviceCategory || '').trim().toLowerCase() !== 'tool inquiry'
+              );
         setLeads(fetchedLeads);
         if (categoryFilter !== 'ALL' && courseFilter === 'ALL') {
           const uniqueCourses = Array.from(
@@ -282,7 +288,6 @@ export default function InquiriesView({
                   }}
                 >
                   <option value="ALL">All Pillars / Categories</option>
-                  <option value="Tool Inquiry">🛠️ Tool Inquiry</option>
                   <option value="Career Roadmap">🧭 Career Roadmap</option>
                   <option value="Professional Skill Certifications">🎓 Skill Certifications</option>
                   <option value="Engineering & Emerging Technologies">⚡ Engineering &amp; Tech</option>
