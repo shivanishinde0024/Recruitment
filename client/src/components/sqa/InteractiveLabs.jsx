@@ -404,7 +404,7 @@ export default function InteractiveLabs({
               {tool3.title || 'Digital Certificate & Seal Authentication'}
             </h2>
             <p className="text-xs text-slate-500 font-medium">
-              {tool3.subtitle || 'Real-time credential lookup stamped with the official Success Quest & Academy embossed seal.'}
+              {tool3.subtitle || 'Real-time credential lookup stamped with the official Success Quest Academy embossed seal.'}
             </p>
           </div>
 
@@ -506,7 +506,7 @@ export default function InteractiveLabs({
                 Latest Tools &amp; Labs
               </h2>
               <p className="text-xs sm:text-sm text-slate-600 mb-0">
-                Explore newly added tools, calculators, and career utilities from Success Quest & Academy.
+                Explore newly added tools, calculators, and career utilities from Success Quest Academy.
               </p>
             </div>
             {onlyCustomTools && (

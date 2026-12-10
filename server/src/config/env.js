@@ -38,7 +38,7 @@ module.exports = {
   SMTP_PORT: parseInt(process.env.SMTP_PORT, 10) || 587,
   SMTP_USER: process.env.SMTP_USER || 'no-reply@portal.com',
   SMTP_PASS: process.env.SMTP_PASS || '',
-  MAIL_FROM: process.env.MAIL_FROM || 'Success Quest & Academy <no-reply@portal.com>',
+  MAIL_FROM: process.env.MAIL_FROM || 'Success Quest Academy <no-reply@portal.com>',
 
   UPLOAD_DIR: process.env.UPLOAD_DIR || './uploads',
   MAX_RESUME_MB: parseInt(process.env.MAX_RESUME_MB, 10) || 5,

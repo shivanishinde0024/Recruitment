@@ -10,8 +10,8 @@ export default function Footer({
   onOpenConsultation,
   onSwitchToBackend
 }) {
-  const rawOrgName = contact.org_name || 'Success Quest & Academy';
-  const orgName = rawOrgName.replace(/Success Quest Recruitment(?:\s*&\s*Placement Portal)?/i, 'Success Quest & Academy');
+  const rawOrgName = contact.org_name || 'Success Quest Academy';
+  const orgName = rawOrgName.replace(/Success Quest Recruitment(?:\s*&\s*Placement Portal)?/i, 'Success Quest Academy');
   const address = contact.address || 'Mumbai-Pune Expressway, Ravet, Pune 412101';
   const phone = contact.phone || '+91 8956690129';
   const altPhone = contact.alt_phone || '+91 8552870414';

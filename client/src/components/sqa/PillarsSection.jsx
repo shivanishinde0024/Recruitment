@@ -84,7 +84,7 @@ export default function PillarsSection({
   };
 
   const homeScrollRowClass = singleEnquiryPerSection
-    ? 'flex gap-6 overflow-x-auto no-scrollbar pb-2 mx-auto w-fit max-w-full'
+    ? 'flex gap-6 overflow-x-auto no-scrollbar pb-2'
     : 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6';
   const homeCardSizeClass = singleEnquiryPerSection ? 'shrink-0 w-[280px] sm:w-[300px]' : '';
 
@@ -95,6 +95,10 @@ export default function PillarsSection({
 
     const els = Object.values(sectionRefs.current).filter(Boolean);
     els.forEach((el) => {
+      const halfWidth = el.scrollWidth / 2;
+      if (el.scrollLeft <= 1 && halfWidth > 0) {
+        el.scrollLeft = halfWidth;
+      }
       const onEnter = () => pausedSet.add(el);
       const onLeave = () => pausedSet.delete(el);
       el.addEventListener('mouseenter', onEnter);
@@ -107,7 +111,7 @@ export default function PillarsSection({
 
     let rafId;
     let lastTime = performance.now();
-    const speedPxPerSec = 35;
+    const speedPxPerSec = 110;
 
     const tick = (now) => {
       const dt = Math.min(0.05, (now - lastTime) / 1000);
@@ -115,11 +119,11 @@ export default function PillarsSection({
       Object.values(sectionRefs.current).forEach((el) => {
         if (!el || pausedSet.has(el)) return;
         const half = el.scrollWidth / 2;
-        if (half <= 2 || el.scrollWidth <= el.clientWidth + 2) return;
-        if (el.scrollLeft <= 1) {
-          el.scrollLeft = half;
-        } else {
+        if (half > 0) {
           el.scrollLeft -= speedPxPerSec * dt;
+          if (el.scrollLeft <= 0) {
+            el.scrollLeft += half;
+          }
         }
       });
       rafId = requestAnimationFrame(tick);
@@ -262,53 +266,60 @@ export default function PillarsSection({
 
         {renderScrollControls('roadmap')}
         <div ref={(el) => { sectionRefs.current['roadmap'] = el; }} className={homeScrollRowClass}>
-          {roadmapData.builtins.map((course) => (
-            <div key={course.id} className={`${homeCardSizeClass} bg-white border border-slate-200 rounded-3xl shadow-sm overflow-hidden shadow-xl flex flex-col justify-between hover:border-brand-accent transition group`}>
-              <div>
-                {course.image_url && (
-                  <div className="relative h-44 overflow-hidden">
-                    <img
-                      src={course.image_url}
-                      alt={course.title}
-                      className="w-full h-full object-cover group-hover:scale-105 transition duration-500 filter brightness-90"
-                    />
-                    {course.badge && (
-                      <span className="absolute top-3 left-3 bg-white/95 text-emerald-800 text-[10px] font-bold px-2.5 py-1 rounded-full border border-slate-200 shadow-sm">
-                        {course.badge}
-                      </span>
+          {(singleEnquiryPerSection && (roadmapData.builtins.length + roadmapData.customs.length) > 1
+            ? [0, 1]
+            : [0]
+          ).map((dupIdx) => (
+            <React.Fragment key={`roadmap-dup-${dupIdx}`}>
+              {roadmapData.builtins.map((course) => (
+                <div key={`${course.id}-${dupIdx}`} className={`${homeCardSizeClass} bg-white border border-slate-200 rounded-3xl shadow-sm overflow-hidden shadow-xl flex flex-col justify-between hover:border-brand-accent transition group`}>
+                  <div>
+                    {course.image_url && (
+                      <div className="relative h-44 overflow-hidden">
+                        <img
+                          src={course.image_url}
+                          alt={course.title}
+                          className="w-full h-full object-cover group-hover:scale-105 transition duration-500 filter brightness-90"
+                        />
+                        {course.badge && (
+                          <span className="absolute top-3 left-3 bg-white/95 text-emerald-800 text-[10px] font-bold px-2.5 py-1 rounded-full border border-slate-200 shadow-sm">
+                            {course.badge}
+                          </span>
+                        )}
+                      </div>
                     )}
+                    <div className="p-6 space-y-2">
+                      <h3 className="font-serif font-bold text-base text-slate-900">{course.title}</h3>
+                      <p className="text-xs text-slate-600 leading-relaxed">{course.description}</p>
+                      {Array.isArray(course.highlights) && course.highlights.length > 0 && (
+                        <ul className="text-[11px] text-slate-700 space-y-1.5 pt-2">
+                          {course.highlights.map((h, i) => (
+                            <li key={i} className="flex items-center gap-1.5">
+                              <CheckCircle2 className="w-3.5 h-3.5 text-brand-teal shrink-0" />
+                              <span>{h}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
                   </div>
-                )}
-                <div className="p-6 space-y-2">
-                  <h3 className="font-serif font-bold text-base text-slate-900">{course.title}</h3>
-                  <p className="text-xs text-slate-600 leading-relaxed">{course.description}</p>
-                  {Array.isArray(course.highlights) && course.highlights.length > 0 && (
-                    <ul className="text-[11px] text-slate-700 space-y-1.5 pt-2">
-                      {course.highlights.map((h, i) => (
-                        <li key={i} className="flex items-center gap-1.5">
-                          <CheckCircle2 className="w-3.5 h-3.5 text-brand-teal shrink-0" />
-                          <span>{h}</span>
-                        </li>
-                      ))}
-                    </ul>
+                  {!singleEnquiryPerSection && (
+                    <div className="p-6 pt-0">
+                      <button
+                        type="button"
+                        onClick={() => onOpenConsultation('Career Roadmap', course.title || course.track)}
+                        className="sqa-card-btn bg-gradient-to-r from-emerald-600 to-teal-700 hover:from-emerald-700 hover:to-teal-800"
+                      >
+                        <span>{course.cta || 'Enquire Now'}</span>
+                        <span className="font-bold transition-transform duration-200 group-hover:translate-x-1">→</span>
+                      </button>
+                    </div>
                   )}
                 </div>
-              </div>
-              {!singleEnquiryPerSection && (
-                <div className="p-6 pt-0">
-                  <button
-                    type="button"
-                    onClick={() => onOpenConsultation('Career Roadmap', course.title || course.track)}
-                    className="sqa-card-btn bg-gradient-to-r from-emerald-600 to-teal-700 hover:from-emerald-700 hover:to-teal-800"
-                  >
-                    <span>{course.cta || 'Enquire Now'}</span>
-                    <span className="font-bold transition-transform duration-200 group-hover:translate-x-1">→</span>
-                  </button>
-                </div>
-              )}
-            </div>
+              ))}
+              {renderCustomCourseCards(roadmapData.customs, 'Career Roadmap')}
+            </React.Fragment>
           ))}
-          {renderCustomCourseCards(roadmapData.customs, 'Career Roadmap')}
         </div>
 
         {singleEnquiryPerSection && (
@@ -335,56 +346,63 @@ export default function PillarsSection({
 
         {renderScrollControls('certifications')}
         <div ref={(el) => { sectionRefs.current['certifications'] = el; }} className={singleEnquiryPerSection ? homeScrollRowClass : 'grid grid-cols-1 md:grid-cols-3 gap-[24px]'}>
-          {certData.builtins.map((course) => {
-            const style = CERT_STYLES[course.id] || CERT_STYLES['cert-1'];
-            const IconComp = style.icon;
-            return (
-              <article key={course.id} className={`${homeCardSizeClass} bg-white border border-slate-200 rounded-3xl shadow-sm hover:shadow-xl hover:border-brand-accent transition-all duration-200 group flex flex-col overflow-hidden`}>
-                {course.image_url && (
-                  <div className="relative h-40 overflow-hidden">
-                    <img src={course.image_url} alt={course.title} className="w-full h-full object-cover" />
-                  </div>
-                )}
-                <header className="px-[20px] pt-[18px] pb-[14px] bg-slate-50/70 border-b border-slate-100 flex items-start gap-[12px]">
-                  <div className={`w-11 h-11 rounded-2xl ${style.iconBg} flex items-center justify-center flex-shrink-0`}>
-                    <IconComp className="w-5 h-5" />
-                  </div>
-                  <h3 className="font-serif font-bold text-[18px] text-slate-900 leading-snug mb-0">
-                    {course.title}
-                  </h3>
-                </header>
+          {(singleEnquiryPerSection && (certData.builtins.length + certData.customs.length) > 1
+            ? [0, 1]
+            : [0]
+          ).map((dupIdx) => (
+            <React.Fragment key={`certifications-dup-${dupIdx}`}>
+              {certData.builtins.map((course) => {
+                const style = CERT_STYLES[course.id] || CERT_STYLES['cert-1'];
+                const IconComp = style.icon;
+                return (
+                  <article key={`${course.id}-${dupIdx}`} className={`${homeCardSizeClass} bg-white border border-slate-200 rounded-3xl shadow-sm hover:shadow-xl hover:border-brand-accent transition-all duration-200 group flex flex-col overflow-hidden`}>
+                    {course.image_url && (
+                      <div className="relative h-40 overflow-hidden">
+                        <img src={course.image_url} alt={course.title} className="w-full h-full object-cover" />
+                      </div>
+                    )}
+                    <header className="px-[20px] pt-[18px] pb-[14px] bg-slate-50/70 border-b border-slate-100 flex items-start gap-[12px]">
+                      <div className={`w-11 h-11 rounded-2xl ${style.iconBg} flex items-center justify-center flex-shrink-0`}>
+                        <IconComp className="w-5 h-5" />
+                      </div>
+                      <h3 className="font-serif font-bold text-[18px] text-slate-900 leading-snug mb-0">
+                        {course.title}
+                      </h3>
+                    </header>
 
-                <div className="px-[20px] py-[16px] flex-1 flex flex-col gap-[14px]">
-                  <p className="text-[12.5px] text-slate-600 leading-[1.55] mb-0">{course.description}</p>
-                  {Array.isArray(course.highlights) && course.highlights.length > 0 && (
-                    <div className="px-[14px] py-[12px] bg-slate-50 rounded-xl border border-slate-200 text-xs text-slate-700 space-y-[7px] mt-auto">
-                      {course.highlights.map((h, i) => (
-                        <div key={i} className="flex items-center gap-[8px]">
-                          <Check className="w-3.5 h-3.5 text-brand-teal flex-shrink-0" />
-                          <span>{h}</span>
+                    <div className="px-[20px] py-[16px] flex-1 flex flex-col gap-[14px]">
+                      <p className="text-[12.5px] text-slate-600 leading-[1.55] mb-0">{course.description}</p>
+                      {Array.isArray(course.highlights) && course.highlights.length > 0 && (
+                        <div className="px-[14px] py-[12px] bg-slate-50 rounded-xl border border-slate-200 text-xs text-slate-700 space-y-[7px] mt-auto">
+                          {course.highlights.map((h, i) => (
+                            <div key={i} className="flex items-center gap-[8px]">
+                              <Check className="w-3.5 h-3.5 text-brand-teal flex-shrink-0" />
+                              <span>{h}</span>
+                            </div>
+                          ))}
                         </div>
-                      ))}
+                      )}
                     </div>
-                  )}
-                </div>
 
-                {!singleEnquiryPerSection && (
-                  <footer className="px-[20px] py-[13px] bg-slate-50/70 border-t border-slate-200 flex items-center justify-between gap-[12px]">
-                    <span className={`text-xs font-mono ${style.badgeColor} font-bold`}>{course.badge || 'Certification Track'}</span>
-                    <button
-                      type="button"
-                      onClick={() => onOpenConsultation('Professional Skill Certifications', course.title || course.track)}
-                      className={`px-[16px] py-[9px] bg-gradient-to-r ${style.btnGradient} font-bold text-xs rounded-xl shadow-sm hover:shadow-md transition-all duration-200 flex items-center gap-1.5 border-0 cursor-pointer active:scale-[0.99] whitespace-nowrap`}
-                    >
-                      <span>{course.cta || 'Enquire Now'}</span>
-                      <span className="font-bold">→</span>
-                    </button>
-                  </footer>
-                )}
-              </article>
-            );
-          })}
-          {renderCustomCourseCards(certData.customs, 'Professional Skill Certifications')}
+                    {!singleEnquiryPerSection && (
+                      <footer className="px-[20px] py-[13px] bg-slate-50/70 border-t border-slate-200 flex items-center justify-between gap-[12px]">
+                        <span className={`text-xs font-mono ${style.badgeColor} font-bold`}>{course.badge || 'Certification Track'}</span>
+                        <button
+                          type="button"
+                          onClick={() => onOpenConsultation('Professional Skill Certifications', course.title || course.track)}
+                          className={`px-[16px] py-[9px] bg-gradient-to-r ${style.btnGradient} font-bold text-xs rounded-xl shadow-sm hover:shadow-md transition-all duration-200 flex items-center gap-1.5 border-0 cursor-pointer active:scale-[0.99] whitespace-nowrap`}
+                        >
+                          <span>{course.cta || 'Enquire Now'}</span>
+                          <span className="font-bold">→</span>
+                        </button>
+                      </footer>
+                    )}
+                  </article>
+                );
+              })}
+              {renderCustomCourseCards(certData.customs, 'Professional Skill Certifications')}
+            </React.Fragment>
+          ))}
         </div>
 
         {singleEnquiryPerSection && (
@@ -411,51 +429,58 @@ export default function PillarsSection({
 
         {renderScrollControls('softskills')}
         <div ref={(el) => { sectionRefs.current['softskills'] = el; }} className={singleEnquiryPerSection ? homeScrollRowClass : 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-[20px]'}>
-          {softData.builtins.map((card, idx) => (
-            <article
-              key={card.id}
-              className={`${homeCardSizeClass} bg-white border border-slate-200 rounded-3xl shadow-sm hover:shadow-xl hover:border-emerald-400 transition-all duration-200 group flex flex-col overflow-hidden`}
-            >
-              {card.image_url && (
-                <div className="relative h-36 overflow-hidden">
-                  <img src={card.image_url} alt={card.title} className="w-full h-full object-cover" />
-                </div>
-              )}
-              <header className="px-[18px] pt-[16px] pb-[12px] bg-slate-50/70 border-b border-slate-100 flex items-center gap-[10px]">
-                <div className="w-9 h-9 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center font-bold text-xs flex-shrink-0">
-                  {card.badge || `0${idx + 1}`}
-                </div>
-                <h3 className="font-serif font-bold text-[16px] text-slate-900 leading-snug mb-0">
-                  {card.title}
-                </h3>
-              </header>
+          {(singleEnquiryPerSection && (softData.builtins.length + softData.customs.length) > 1
+            ? [0, 1]
+            : [0]
+          ).map((dupIdx) => (
+            <React.Fragment key={`softskills-dup-${dupIdx}`}>
+              {softData.builtins.map((card, idx) => (
+                <article
+                  key={`${card.id}-${dupIdx}`}
+                  className={`${homeCardSizeClass} bg-white border border-slate-200 rounded-3xl shadow-sm hover:shadow-xl hover:border-emerald-400 transition-all duration-200 group flex flex-col overflow-hidden`}
+                >
+                  {card.image_url && (
+                    <div className="relative h-36 overflow-hidden">
+                      <img src={card.image_url} alt={card.title} className="w-full h-full object-cover" />
+                    </div>
+                  )}
+                  <header className="px-[18px] pt-[16px] pb-[12px] bg-slate-50/70 border-b border-slate-100 flex items-center gap-[10px]">
+                    <div className="w-9 h-9 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center font-bold text-xs flex-shrink-0">
+                      {card.badge || `0${idx + 1}`}
+                    </div>
+                    <h3 className="font-serif font-bold text-[16px] text-slate-900 leading-snug mb-0">
+                      {card.title}
+                    </h3>
+                  </header>
 
-              <div className="px-[18px] py-[14px] flex-1 flex flex-col gap-[12px]">
-                <p className="text-[12px] text-slate-600 leading-[1.55] mb-0">{card.description}</p>
-                {Array.isArray(card.highlights) && card.highlights.length > 0 && (
-                  <div className="px-[12px] py-[10px] bg-slate-50 rounded-xl border border-slate-200 text-[11px] text-slate-700 space-y-[4px] mt-auto">
-                    {card.highlights.map((b) => (
-                      <div key={b} className="truncate">• {b}</div>
-                    ))}
+                  <div className="px-[18px] py-[14px] flex-1 flex flex-col gap-[12px]">
+                    <p className="text-[12px] text-slate-600 leading-[1.55] mb-0">{card.description}</p>
+                    {Array.isArray(card.highlights) && card.highlights.length > 0 && (
+                      <div className="px-[12px] py-[10px] bg-slate-50 rounded-xl border border-slate-200 text-[11px] text-slate-700 space-y-[4px] mt-auto">
+                        {card.highlights.map((b) => (
+                          <div key={b} className="truncate">• {b}</div>
+                        ))}
+                      </div>
+                    )}
                   </div>
-                )}
-              </div>
 
-              {!singleEnquiryPerSection && (
-                <footer className="px-[18px] py-[12px] bg-slate-50/70 border-t border-slate-100">
-                  <button
-                    type="button"
-                    onClick={() => onOpenConsultation('Personality Development & Soft skills', card.title || card.track)}
-                    className="sqa-card-btn bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 whitespace-nowrap"
-                  >
-                    <span>{card.cta || 'Enquire Now'}</span>
-                    <span className="font-bold transition-transform duration-200 group-hover:translate-x-1">→</span>
-                  </button>
-                </footer>
-              )}
-            </article>
+                  {!singleEnquiryPerSection && (
+                    <footer className="px-[18px] py-[12px] bg-slate-50/70 border-t border-slate-100">
+                      <button
+                        type="button"
+                        onClick={() => onOpenConsultation('Personality Development & Soft skills', card.title || card.track)}
+                        className="sqa-card-btn bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 whitespace-nowrap"
+                      >
+                        <span>{card.cta || 'Enquire Now'}</span>
+                        <span className="font-bold transition-transform duration-200 group-hover:translate-x-1">→</span>
+                      </button>
+                    </footer>
+                  )}
+                </article>
+              ))}
+              {renderCustomCourseCards(softData.customs, 'Personality Development & Soft skills')}
+            </React.Fragment>
           ))}
-          {renderCustomCourseCards(softData.customs, 'Personality Development & Soft skills')}
         </div>
 
         {singleEnquiryPerSection && (
@@ -482,50 +507,57 @@ export default function PillarsSection({
 
         {renderScrollControls('placements')}
         <div ref={(el) => { sectionRefs.current['placements'] = el; }} className={singleEnquiryPerSection ? homeScrollRowClass : 'grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-[16px]'}>
-          {placeData.builtins.map((card, idx) => (
-            <article
-              key={card.id}
-              className={`${homeCardSizeClass} bg-white border border-slate-200 rounded-2xl shadow-sm hover:shadow-lg hover:border-brand-teal transition-all duration-200 group flex flex-col overflow-hidden`}
-            >
-              {card.image_url && (
-                <div className="relative h-32 overflow-hidden">
-                  <img src={card.image_url} alt={card.title} className="w-full h-full object-cover" />
-                </div>
-              )}
-              <header className="px-[16px] pt-[14px] pb-[12px] bg-slate-50/70 border-b border-slate-100 flex items-center gap-[10px]">
-                <div className="w-8 h-8 rounded-xl bg-brand-teal/20 text-brand-teal flex items-center justify-center font-bold text-xs flex-shrink-0">
-                  {card.badge || `0${idx + 1}`}
-                </div>
-                <h3 className="font-serif font-bold text-[14px] text-slate-900 leading-snug mb-0">
-                  {card.title}
-                </h3>
-              </header>
+          {(singleEnquiryPerSection && (placeData.builtins.length + placeData.customs.length) > 1
+            ? [0, 1]
+            : [0]
+          ).map((dupIdx) => (
+            <React.Fragment key={`placements-dup-${dupIdx}`}>
+              {placeData.builtins.map((card, idx) => (
+                <article
+                  key={`${card.id}-${dupIdx}`}
+                  className={`${homeCardSizeClass} bg-white border border-slate-200 rounded-2xl shadow-sm hover:shadow-lg hover:border-brand-teal transition-all duration-200 group flex flex-col overflow-hidden`}
+                >
+                  {card.image_url && (
+                    <div className="relative h-32 overflow-hidden">
+                      <img src={card.image_url} alt={card.title} className="w-full h-full object-cover" />
+                    </div>
+                  )}
+                  <header className="px-[16px] pt-[14px] pb-[12px] bg-slate-50/70 border-b border-slate-100 flex items-center gap-[10px]">
+                    <div className="w-8 h-8 rounded-xl bg-brand-teal/20 text-brand-teal flex items-center justify-center font-bold text-xs flex-shrink-0">
+                      {card.badge || `0${idx + 1}`}
+                    </div>
+                    <h3 className="font-serif font-bold text-[14px] text-slate-900 leading-snug mb-0">
+                      {card.title}
+                    </h3>
+                  </header>
 
-              <div className="px-[16px] py-[14px] flex-1">
-                <p className="text-[11.5px] text-slate-500 font-medium leading-[1.55] mb-0">
-                  {card.description}
-                </p>
-              </div>
+                  <div className="px-[16px] py-[14px] flex-1">
+                    <p className="text-[11.5px] text-slate-500 font-medium leading-[1.55] mb-0">
+                      {card.description}
+                    </p>
+                  </div>
 
-              {!singleEnquiryPerSection && (
-                <footer className="px-[16px] py-[12px] bg-slate-50/70 border-t border-slate-100">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      card.actionType === 'apply'
-                        ? onOpenApply(card.track || card.title)
-                        : onOpenConsultation('Corporate Internship & placement support', card.title || card.track)
-                    }
-                    className="sqa-card-btn py-[8px] px-[12px] whitespace-nowrap bg-gradient-to-r from-teal-600 to-cyan-600 hover:from-teal-700 hover:to-cyan-700"
-                  >
-                    <span>{card.cta || 'Enquire Now'}</span>
-                    <span className="font-bold transition-transform duration-200 group-hover:translate-x-1">→</span>
-                  </button>
-                </footer>
-              )}
-            </article>
+                  {!singleEnquiryPerSection && (
+                    <footer className="px-[16px] py-[12px] bg-slate-50/70 border-t border-slate-100">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          card.actionType === 'apply'
+                            ? onOpenApply(card.track || card.title)
+                            : onOpenConsultation('Corporate Internship & placement support', card.title || card.track)
+                        }
+                        className="sqa-card-btn py-[8px] px-[12px] whitespace-nowrap bg-gradient-to-r from-teal-600 to-cyan-600 hover:from-teal-700 hover:to-cyan-700"
+                      >
+                        <span>{card.cta || 'Enquire Now'}</span>
+                        <span className="font-bold transition-transform duration-200 group-hover:translate-x-1">→</span>
+                      </button>
+                    </footer>
+                  )}
+                </article>
+              ))}
+              {renderCustomCourseCards(placeData.customs, 'Corporate Internship & placement support')}
+            </React.Fragment>
           ))}
-          {renderCustomCourseCards(placeData.customs, 'Corporate Internship & placement support')}
         </div>
 
         {singleEnquiryPerSection && (

@@ -23,7 +23,7 @@ const FALLBACK_CONFIG = {
   about: {
     heading: 'Nurturing Young Minds & Connecting Talent With Opportunity',
     intro:
-      'Success Quest & Academy is an integrated career launchpad and enterprise staffing platform guiding students, professionals, and hiring partners from day one to confirmed placement.',
+      'Success Quest Academy is an integrated career launchpad and enterprise staffing platform guiding students, professionals, and hiring partners from day one to confirmed placement.',
     image_url:
       'https://images.unsplash.com/photo-1521737711867-e3b97375f902?auto=format&fit=crop&w=1200&q=80',
     mission:
@@ -42,7 +42,7 @@ const FALLBACK_CONFIG = {
     ]
   },
   contact: {
-    org_name: 'Success Quest & Academy',
+    org_name: 'Success Quest Academy',
     email: 'successquestacademy@gmail.com',
     phone: '+91 8956690129',
     alt_phone: '+91 8552870414',
@@ -79,7 +79,7 @@ const FALLBACK_CONFIG = {
       enabled: true,
       badge: 'Verifiable Credentials',
       title: 'Digital Certificate & Seal Authentication',
-      subtitle: 'Real-time credential lookup stamped with the official Success Quest & Academy embossed seal.',
+      subtitle: 'Real-time credential lookup stamped with the official Success Quest Academy embossed seal.',
       default_code: 'SQA-2026-AI01'
     },
     custom_tools: []

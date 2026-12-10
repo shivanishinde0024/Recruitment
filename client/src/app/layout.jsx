@@ -7,7 +7,7 @@ import { AuthProvider } from '../context/AuthContext';
 import { ToastContainer } from 'react-toastify';
 
 export const metadata = {
-  title: 'Success Quest & Academy - Staffing & Placement System',
+  title: 'Success Quest Academy - Staffing & Placement System',
   description: 'Enterprise recruitment, company verification, and candidate placement platform.'
 };
 

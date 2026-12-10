@@ -15,7 +15,7 @@ export default function AdminSettingsPage() {
     smtp_port: '587',
     smtp_user: 'no-reply@portal.com',
     smtp_pass: '',
-    mail_from: 'Success Quest & Academy <no-reply@portal.com>'
+    mail_from: 'Success Quest Academy <no-reply@portal.com>'
   });
 
   const [loading, setLoading] = useState(true);
@@ -81,7 +81,7 @@ export default function AdminSettingsPage() {
     try {
       const res = await api.post('/settings/test-email', {
         to: testEmailRecipient,
-        subject: 'Success Quest & Academy SMTP Test Probe'
+        subject: 'Success Quest Academy SMTP Test Probe'
       });
 
       if (res.data?.success) {
