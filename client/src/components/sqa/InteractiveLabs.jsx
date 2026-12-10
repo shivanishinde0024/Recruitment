@@ -540,17 +540,17 @@ export default function InteractiveLabs({
                     className="w-full h-full rounded-2xl border border-slate-200/80 bg-white shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 overflow-hidden flex flex-col text-left"
                   >
                     {/* Full-Bleed Image & Floating Badge */}
-                    <div className="relative w-full h-48 bg-[#EBE6DD] overflow-hidden">
-                      {tool.image_url ? (
+                    <div className="relative w-full h-48 bg-[#EBE6DD] overflow-hidden flex items-center justify-center">
+                      <Wrench className="w-10 h-10 text-[#005B52]/70" />
+                      {tool.image_url && (
                         <img
                           src={tool.image_url}
                           alt={tool.title}
-                          className="w-full h-48 object-cover"
+                          onError={(e) => {
+                            e.currentTarget.style.display = 'none';
+                          }}
+                          className="absolute inset-0 w-full h-48 object-cover"
                         />
-                      ) : (
-                        <div className="w-full h-48 flex items-center justify-center">
-                          <Wrench className="w-10 h-10 text-[#005B52]/70" />
-                        </div>
                       )}
                       <span className="absolute top-3 left-3 bg-black/45 backdrop-blur-md text-white text-xs font-semibold px-3 py-1 rounded-full flex items-center gap-1.5 uppercase">
                         <Wrench className="w-3.5 h-3.5" />
@@ -599,17 +599,17 @@ export default function InteractiveLabs({
                     className="w-full max-w-[380px] mx-auto rounded-2xl border border-slate-200/80 bg-white shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 overflow-hidden flex flex-col text-left"
                   >
                     {/* Full-Bleed Image & Floating Badge */}
-                    <div className="relative w-full h-48 bg-[#EBE6DD] overflow-hidden">
-                      {tool.image_url ? (
+                    <div className="relative w-full h-48 bg-[#EBE6DD] overflow-hidden flex items-center justify-center">
+                      <Wrench className="w-10 h-10 text-[#005B52]/70" />
+                      {tool.image_url && (
                         <img
                           src={tool.image_url}
                           alt={tool.title}
-                          className="w-full h-48 object-cover"
+                          onError={(e) => {
+                            e.currentTarget.style.display = 'none';
+                          }}
+                          className="absolute inset-0 w-full h-48 object-cover"
                         />
-                      ) : (
-                        <div className="w-full h-48 flex items-center justify-center">
-                          <Wrench className="w-10 h-10 text-[#005B52]/70" />
-                        </div>
                       )}
                       <span className="absolute top-3 left-3 bg-black/45 backdrop-blur-md text-white text-xs font-semibold px-3 py-1 rounded-full flex items-center gap-1.5 uppercase">
                         <Wrench className="w-3.5 h-3.5" />

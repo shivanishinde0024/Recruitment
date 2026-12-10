@@ -98,19 +98,6 @@ export default function Footer({
                   <span>{workingHours}</span>
                 </p>
               )}
-              {websiteUrl && (
-                <p className="flex items-center gap-2.5 mb-0">
-                  <Globe className="w-4 h-4 text-slate-400 shrink-0" />
-                  <a
-                    href={websiteUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-slate-300 hover:text-brand-tealLight no-underline truncate"
-                  >
-                    {websiteUrl}
-                  </a>
-                </p>
-              )}
             </div>
           </div>
 
@@ -159,7 +146,14 @@ export default function Footer({
 
         <div className="pt-6 flex flex-col sm:flex-row items-center justify-between text-[11px] text-slate-500 gap-2">
           <p className="mb-0">© {new Date().getFullYear()} {orgName}. All rights reserved.</p>
-          <p className="mb-0">{address}</p>
+          <a
+            href="https://www.unitglo.com/site/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mb-0 text-slate-500 hover:text-brand-tealLight transition no-underline"
+          >
+            Developed by Unitglo Solutions Pvt. Ltd.
+          </a>
         </div>
       </div>
     </footer>
