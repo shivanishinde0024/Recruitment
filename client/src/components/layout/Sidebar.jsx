@@ -37,7 +37,6 @@ export default function Sidebar({ onNavigate, onClose, isDrawer = false }) {
     ],
     company: [
       { label: 'Hiring Overview', href: '/company/dashboard', icon: '📊' },
-      { label: 'Inquiries & Leads', href: '/company/inquiries', icon: '📥' },
       { label: 'Post a Job', href: '/company/jobs/new', icon: '➕' },
       { label: 'My Requirements', href: '/company/jobs', icon: '📋' },
       { label: 'Candidate Review', href: '/company/candidates', icon: '👥' },

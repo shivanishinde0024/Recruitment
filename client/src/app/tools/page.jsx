@@ -9,7 +9,7 @@ export default function PublicToolsPage() {
     <PublicLayout>
       {({ config }) => (
         <div className="py-4">
-          <InteractiveLabs toolsConfig={config?.tools} />
+          <InteractiveLabs toolsConfig={config?.tools} hideBuiltins />
         </div>
       )}
     </PublicLayout>

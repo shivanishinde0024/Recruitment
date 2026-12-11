@@ -22,8 +22,8 @@ const createLeadSchema = z.preprocess((data) => {
 }));
 
 const updateLeadStatusSchema = z.object({
-  status: z.enum(['NEW', 'CONTACTED', 'ENROLLED'], {
-    errorMap: () => ({ message: 'Status must be NEW, CONTACTED, or ENROLLED' })
+  status: z.enum(['NEW', 'CONTACTED', 'ENROLLED', 'HOLD', 'CANCELLED'], {
+    errorMap: () => ({ message: 'Status must be NEW, CONTACTED, ENROLLED, HOLD, or CANCELLED' })
   })
 });
 

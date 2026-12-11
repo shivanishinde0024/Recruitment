@@ -13,7 +13,6 @@ const NAV_ITEMS = [
   { label: 'Jobs', href: '/jobs' },
   { label: 'Companies', href: '/companies' },
   { label: 'Courses', href: '/courses' },
-  { label: 'Start-up & Market Research', href: '/startup-research' },
   { label: 'Tools', href: '/tools' },
   { label: 'Contact', href: '/contact' }
 ];
@@ -50,10 +49,11 @@ export default function Header({
   };
 
   return (
-    <header
-      id="main-brand-header"
-      className="bg-white/95 backdrop-blur-xl border-b border-slate-200 sticky top-0 z-40 transition-[top] duration-150 w-full"
-    >
+    <>
+      <header
+        id="main-brand-header"
+        className="bg-white/95 backdrop-blur-xl border-b border-slate-200 fixed top-0 left-0 right-0 z-50 transition-[top] duration-150 w-full"
+      >
       <div className="w-full max-w-[1440px] mx-auto px-3 sm:px-5 lg:px-8 h-16 flex items-center justify-between gap-2 sm:gap-3">
         {/* Brand Logo & Motto */}
         <Link
@@ -85,7 +85,7 @@ export default function Header({
         {/* Desktop Navigation */}
         <nav
           aria-label="Primary Navigation"
-          className="hidden xl:flex items-center gap-0.5 bg-slate-100/90 p-1 rounded-full border border-slate-200 text-[11px] font-semibold text-slate-700 shrink-0"
+          className="hidden xl:flex items-center gap-1 bg-slate-100/90 p-1 rounded-full border border-slate-200 text-xs xl:text-sm font-bold text-slate-700 shrink-0"
         >
           {NAV_ITEMS.map((item) => {
             const active = isNavActive(item.href);
@@ -275,6 +275,8 @@ export default function Header({
           </div>
         </div>
       )}
-    </header>
+      </header>
+      <div className="h-16 shrink-0" aria-hidden="true" />
+    </>
   );
 }

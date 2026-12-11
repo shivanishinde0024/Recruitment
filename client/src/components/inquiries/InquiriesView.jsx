@@ -563,6 +563,20 @@ export default function InquiriesView({
                         >
                           Enrolled
                         </button>
+                        <button
+                          type="button"
+                          className={`btn btn-sm ${selectedLead.status === 'HOLD' ? 'btn-secondary' : 'btn-outline-secondary'}`}
+                          onClick={() => handleUpdateStatus(selectedLead.id, 'HOLD')}
+                        >
+                          Hold
+                        </button>
+                        <button
+                          type="button"
+                          className={`btn btn-sm ${selectedLead.status === 'CANCELLED' ? 'btn-danger' : 'btn-outline-danger'}`}
+                          onClick={() => handleUpdateStatus(selectedLead.id, 'CANCELLED')}
+                        >
+                          Cancel
+                        </button>
                       </div>
                     )}
                   </div>

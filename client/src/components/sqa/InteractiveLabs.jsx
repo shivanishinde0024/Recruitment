@@ -12,6 +12,7 @@ export default function InteractiveLabs({
   includeUnitEconomics = true,
   onlyUnitEconomics = false,
   onlyCustomTools = false,
+  hideBuiltins = false,
   toolsConfig = null
 } = {}) {
   const tool1 = toolsConfig?.unit_economics || {};
@@ -21,9 +22,9 @@ export default function InteractiveLabs({
     ? toolsConfig.custom_tools.filter((t) => t && t.enabled !== false)
     : [];
 
-  const showTool1 = !onlyCustomTools && (includeUnitEconomics || onlyUnitEconomics) && tool1.enabled !== false;
-  const showTool2 = !onlyCustomTools && !onlyUnitEconomics && tool2.enabled !== false;
-  const showTool3 = !onlyCustomTools && !onlyUnitEconomics && tool3.enabled !== false;
+  const showTool1 = !onlyCustomTools && !hideBuiltins && (includeUnitEconomics || onlyUnitEconomics) && tool1.enabled !== false;
+  const showTool2 = !onlyCustomTools && !hideBuiltins && !onlyUnitEconomics && tool2.enabled !== false;
+  const showTool3 = !onlyCustomTools && !hideBuiltins && !onlyUnitEconomics && tool3.enabled !== false;
 
   // --- Custom Tools Modals State ---
   const [descTool, setDescTool] = useState(null);

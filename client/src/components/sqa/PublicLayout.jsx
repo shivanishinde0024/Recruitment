@@ -52,7 +52,7 @@ export default function PublicLayout({
       : children;
 
   return (
-    <div className="sqa-landing-root min-h-screen bg-[#f8fafc] text-slate-800 flex flex-col antialiased selection:bg-teal-600 selection:text-white w-full overflow-x-hidden">
+    <div className="sqa-landing-root min-h-screen bg-[#f8fafc] text-slate-800 flex flex-col antialiased selection:bg-teal-600 selection:text-white w-full overflow-x-clip">
       <Header
         onOpenConsultation={handleOpenConsultation}
         onOpenWizard={() => setWizardModalOpen(true)}

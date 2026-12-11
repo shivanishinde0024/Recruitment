@@ -13,7 +13,7 @@ export default function PublicCoursesPage() {
             onOpenConsultation={onOpenConsultation}
             onOpenApply={onOpenApply}
             includeCurrentOpenings={false}
-            includeStartup={false}
+            includeStartup={true}
             coursesConfig={config?.courses}
           />
         </div>
