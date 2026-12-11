@@ -129,7 +129,8 @@ const DEFAULT_SETTINGS = {
     linkedin: '',
     twitter: '',
     instagram: '',
-    facebook: ''
+    facebook: '',
+    whatsapp: ''
   }),
 
   section_visibility: JSON.stringify({

@@ -82,7 +82,8 @@ export default function AdminWebsiteManagementPage() {
     linkedin: '',
     twitter: '',
     instagram: '',
-    facebook: ''
+    facebook: '',
+    whatsapp: ''
   });
 
   // E. Section Visibility State
@@ -177,7 +178,8 @@ export default function AdminWebsiteManagementPage() {
           linkedin: socials.linkedin || '',
           twitter: socials.twitter || '',
           instagram: socials.instagram || '',
-          facebook: socials.facebook || ''
+          facebook: socials.facebook || '',
+          whatsapp: socials.whatsapp || ''
         });
 
         const sec = safeJson(s.section_visibility, {});
@@ -1142,6 +1144,30 @@ export default function AdminWebsiteManagementPage() {
           className="space-y-4"
           onSubmit={(e) => {
             e.preventDefault();
+            const socialEntries = [
+              ['linkedin', 'LinkedIn URL', contact.linkedin],
+              ['twitter', 'Twitter / X URL', contact.twitter],
+              ['instagram', 'Instagram URL', contact.instagram],
+              ['facebook', 'Facebook URL', contact.facebook],
+              ['whatsapp', 'WhatsApp URL', contact.whatsapp]
+            ];
+            const normalizedSocials = {};
+            for (const [key, label, raw] of socialEntries) {
+              const trimmed = (raw || '').trim();
+              if (trimmed) {
+                try {
+                  const parsed = new URL(trimmed);
+                  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+                    toast.error(`${label} must start with http:// or https://`);
+                    return;
+                  }
+                } catch {
+                  toast.error(`Please enter a valid URL for ${label}`);
+                  return;
+                }
+              }
+              normalizedSocials[key] = trimmed;
+            }
             persistSettings(
               {
                 contact_org_name: contact.org_name,
@@ -1153,12 +1179,7 @@ export default function AdminWebsiteManagementPage() {
                 contact_website_url: contact.website_url,
                 contact_working_hours: contact.working_hours,
                 contact_description: contact.description,
-                contact_social_links: JSON.stringify({
-                  linkedin: contact.linkedin,
-                  twitter: contact.twitter,
-                  instagram: contact.instagram,
-                  facebook: contact.facebook
-                })
+                contact_social_links: JSON.stringify(normalizedSocials)
               },
               'Contact information saved!'
             );
@@ -1334,6 +1355,16 @@ export default function AdminWebsiteManagementPage() {
                       placeholder="https://facebook.com/..."
                       value={contact.facebook}
                       onChange={(e) => setContact((p) => ({ ...p, facebook: e.target.value }))}
+                    />
+                  </div>
+                  <div className="col-md-3">
+                    <label className="form-label small fw-semibold">WhatsApp URL</label>
+                    <input
+                      type="url"
+                      className="form-control"
+                      placeholder="https://wa.me/919876543210"
+                      value={contact.whatsapp}
+                      onChange={(e) => setContact((p) => ({ ...p, whatsapp: e.target.value }))}
                     />
                   </div>
                 </div>
