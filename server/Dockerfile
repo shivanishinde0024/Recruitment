@@ -1,16 +1,20 @@
 FROM node:20-alpine
 
-RUN apk add --no-cache openssl libc6-compat
-
 WORKDIR /app
 
+# Install OpenSSL for Prisma on Alpine
+RUN apk add --no-cache openssl
+
 COPY package*.json ./
-COPY prisma ./prisma
+COPY prisma ./prisma/
 
-RUN npm ci
+RUN npm ci --omit=dev
+RUN npx prisma generate
 
-COPY . .
+COPY src ./src/
+
+RUN mkdir -p uploads
 
 EXPOSE 5000
 
-CMD ["npm", "start"]
+CMD ["node", "src/server.js"]
