@@ -40,21 +40,21 @@ export default function CompaniesCarousel({ showHeader = true, compact = false }
     let lastTime = performance.now();
     const speedPxPerSec = 110;
 
-    // Start in the middle if at 0 so leftward scroll (visual left-to-right movement) wraps seamlessly
-    const halfWidth = el.scrollWidth / 2;
-    if (el.scrollLeft <= 1 && halfWidth > 0) {
-      el.scrollLeft = halfWidth;
+    // Start at the right end if at 0 so leftward scroll (visual left-to-right movement) wraps cleanly
+    const maxScroll = Math.max(0, el.scrollWidth - el.clientWidth);
+    if (el.scrollLeft <= 1 && maxScroll > 0) {
+      el.scrollLeft = maxScroll;
     }
 
     const step = (now) => {
       const dt = Math.min(0.05, (now - lastTime) / 1000);
       lastTime = now;
 
-      const half = el.scrollWidth / 2;
-      if (half > 0) {
+      const max = Math.max(0, el.scrollWidth - el.clientWidth);
+      if (max > 0) {
         el.scrollLeft -= speedPxPerSec * dt;
         if (el.scrollLeft <= 0) {
-          el.scrollLeft += half;
+          el.scrollLeft = max;
         }
       }
       rafId = requestAnimationFrame(step);
@@ -145,14 +145,18 @@ export default function CompaniesCarousel({ showHeader = true, compact = false }
           ref={trackRef}
           onMouseEnter={() => setIsPaused(true)}
           onMouseLeave={() => setIsPaused(false)}
-          className="flex gap-4 overflow-x-auto no-scrollbar pb-2"
+          className="flex gap-4 overflow-x-auto no-scrollbar pb-2 justify-center"
         >
-          {(companies.length > 1 ? [...companies, ...companies] : companies).map((company, idx) => (
+          {companies.map((company, idx) => (
             <div
               key={`${company.id}-${idx}`}
-              className="shrink-0 w-[230px] sm:w-[250px] bg-white border border-slate-200 rounded-2xl p-5 shadow-sm transition-all duration-200 flex flex-col items-center text-center gap-3"
+              className="relative group overflow-hidden shrink-0 w-[210px] sm:w-[225px] bg-white border border-slate-200 rounded-2xl p-3 shadow-sm hover:shadow-md transition-all duration-200 flex flex-col items-center text-center gap-2.5"
             >
-              <div className="w-20 h-20 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-center justify-center p-2 overflow-hidden">
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 z-10 bg-gradient-to-r from-teal-500/25 to-emerald-500/15 origin-left scale-x-0 group-hover:scale-x-100 transition-transform duration-500 ease-in-out"
+              />
+              <div className="w-full h-24 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center justify-center p-2 overflow-hidden">
                 {company.logo_url ? (
                   <img
                     src={company.logo_url}

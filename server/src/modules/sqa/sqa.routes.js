@@ -1,4 +1,5 @@
 const express = require('express');
+const { authenticate, requireRole } = require('../../middleware/auth');
 const validate = require('../../middleware/validate');
 const { createUploader } = require('../../middleware/upload');
 const {
@@ -36,5 +37,10 @@ router.post('/applications/apply', resumeUploader.single('resume'), validate(cre
 // Certificate Ledger Verification
 router.get('/certificates/verify/:code', sqaController.verifyCertificate);
 router.get('/certificates/verify', sqaController.verifyCertificate);
+
+// Admin/Staff Certificate Management
+router.get('/certificates', authenticate, requireRole('admin', 'staff'), sqaController.listCertificates);
+router.post('/certificates', authenticate, requireRole('admin', 'staff'), sqaController.createCertificate);
+router.delete('/certificates/:id', authenticate, requireRole('admin', 'staff'), sqaController.deleteCertificate);
 
 module.exports = router;

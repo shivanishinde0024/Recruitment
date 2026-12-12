@@ -272,7 +272,11 @@ export default function PillarsSection({
           ).map((dupIdx) => (
             <React.Fragment key={`roadmap-dup-${dupIdx}`}>
               {roadmapData.builtins.map((course) => (
-                <div key={`${course.id}-${dupIdx}`} className={`${homeCardSizeClass} bg-white border border-slate-200 rounded-3xl shadow-sm overflow-hidden shadow-xl flex flex-col justify-between hover:border-brand-accent transition group`}>
+                <div key={`${course.id}-${dupIdx}`} className={`${homeCardSizeClass} relative bg-white border border-slate-200 rounded-3xl shadow-sm overflow-hidden shadow-xl flex flex-col justify-between hover:border-brand-accent transition group`}>
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 z-10 bg-gradient-to-r from-teal-500/25 to-emerald-500/15 origin-left scale-x-0 group-hover:scale-x-100 transition-transform duration-500 ease-in-out"
+                  />
                   <div>
                     {course.image_url && (
                       <div className="relative h-44 overflow-hidden">
@@ -355,7 +359,11 @@ export default function PillarsSection({
                 const style = CERT_STYLES[course.id] || CERT_STYLES['cert-1'];
                 const IconComp = style.icon;
                 return (
-                  <article key={`${course.id}-${dupIdx}`} className={`${homeCardSizeClass} bg-white border border-slate-200 rounded-3xl shadow-sm hover:shadow-xl hover:border-brand-accent transition-all duration-200 group flex flex-col overflow-hidden`}>
+                  <article key={`${course.id}-${dupIdx}`} className={`${homeCardSizeClass} relative bg-white border border-slate-200 rounded-3xl shadow-sm hover:shadow-xl hover:border-brand-accent transition-all duration-200 group flex flex-col overflow-hidden`}>
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0 z-10 bg-gradient-to-r from-teal-500/25 to-emerald-500/15 origin-left scale-x-0 group-hover:scale-x-100 transition-transform duration-500 ease-in-out"
+                    />
                     {course.image_url && (
                       <div className="relative h-40 overflow-hidden">
                         <img src={course.image_url} alt={course.title} className="w-full h-full object-cover" />
@@ -437,8 +445,12 @@ export default function PillarsSection({
               {softData.builtins.map((card, idx) => (
                 <article
                   key={`${card.id}-${dupIdx}`}
-                  className={`${homeCardSizeClass} bg-white border border-slate-200 rounded-3xl shadow-sm hover:shadow-xl hover:border-emerald-400 transition-all duration-200 group flex flex-col overflow-hidden`}
+                  className={`${homeCardSizeClass} relative bg-white border border-slate-200 rounded-3xl shadow-sm hover:shadow-xl hover:border-emerald-400 transition-all duration-200 group flex flex-col overflow-hidden`}
                 >
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 z-10 bg-gradient-to-r from-teal-500/25 to-emerald-500/15 origin-left scale-x-0 group-hover:scale-x-100 transition-transform duration-500 ease-in-out"
+                  />
                   {card.image_url && (
                     <div className="relative h-36 overflow-hidden">
                       <img src={card.image_url} alt={card.title} className="w-full h-full object-cover" />
@@ -515,8 +527,12 @@ export default function PillarsSection({
               {placeData.builtins.map((card, idx) => (
                 <article
                   key={`${card.id}-${dupIdx}`}
-                  className={`${homeCardSizeClass} bg-white border border-slate-200 rounded-2xl shadow-sm hover:shadow-lg hover:border-brand-teal transition-all duration-200 group flex flex-col overflow-hidden`}
+                  className={`${homeCardSizeClass} relative bg-white border border-slate-200 rounded-2xl shadow-sm hover:shadow-lg hover:border-brand-teal transition-all duration-200 group flex flex-col overflow-hidden`}
                 >
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 z-10 bg-gradient-to-r from-teal-500/25 to-emerald-500/15 origin-left scale-x-0 group-hover:scale-x-100 transition-transform duration-500 ease-in-out"
+                  />
                   {card.image_url && (
                     <div className="relative h-32 overflow-hidden">
                       <img src={card.image_url} alt={card.title} className="w-full h-full object-cover" />

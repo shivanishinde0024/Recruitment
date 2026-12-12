@@ -64,6 +64,7 @@ export default function AdminCompanyDetailPage() {
       pan_no: company.pan_no || '',
       cin_no: company.cin_no || '',
       website: company.website || '',
+      logo_url: company.logo_url || '',
       address: company.address || '',
       contact_person: company.contact_person || '',
       contact_designation: company.contact_designation || '',
@@ -93,6 +94,7 @@ export default function AdminCompanyDetailPage() {
         pan_no: editFormData.pan_no.trim() || undefined,
         cin_no: editFormData.cin_no.trim() || undefined,
         website: editFormData.website.trim() || undefined,
+        logo_url: editFormData.logo_url ? editFormData.logo_url.trim() : null,
         address: editFormData.address.trim() || undefined
       };
 
@@ -859,6 +861,52 @@ export default function AdminCompanyDetailPage() {
                     value={editFormData.website || ''}
                     onChange={(e) => setEditFormData({ ...editFormData, website: e.target.value })}
                   />
+                </Form.Group>
+              </Col>
+              <Col md={6}>
+                <Form.Group>
+                  <Form.Label className="small fw-semibold">Company Logo</Form.Label>
+                  <div className="d-flex align-items-center gap-2">
+                    {editFormData.logo_url && (
+                      <>
+                        <img
+                          src={editFormData.logo_url}
+                          alt="Logo preview"
+                          style={{ width: 38, height: 38, objectFit: 'contain', borderRadius: 6, border: '1px solid #dee2e6' }}
+                        />
+                        <button
+                          type="button"
+                          className="btn btn-sm btn-outline-danger"
+                          title="Delete logo"
+                          onClick={() => setEditFormData((prev) => ({ ...prev, logo_url: '' }))}
+                        >
+                          ✕
+                        </button>
+                      </>
+                    )}
+                    <Form.Control
+                      type="file"
+                      accept="image/*"
+                      size="sm"
+                      onChange={async (e) => {
+                        const file = e.target.files?.[0];
+                        if (!file) return;
+                        const fd = new FormData();
+                        fd.append('image', file);
+                        try {
+                          const res = await api.post('/settings/upload-image', fd, {
+                            headers: { 'Content-Type': 'multipart/form-data' }
+                          });
+                          if (res.data?.success && res.data?.data?.url) {
+                            setEditFormData((prev) => ({ ...prev, logo_url: res.data.data.url }));
+                            toast.success('Logo uploaded!');
+                          }
+                        } catch {
+                          toast.error('Failed to upload logo');
+                        }
+                      }}
+                    />
+                  </div>
                 </Form.Group>
               </Col>
               <Col md={6}>

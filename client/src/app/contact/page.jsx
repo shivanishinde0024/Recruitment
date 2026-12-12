@@ -96,7 +96,7 @@ export default function PublicContactPage() {
                 Get In Touch
               </span>
               <h1 className="text-3xl sm:text-4xl font-serif font-black text-slate-900 mb-0">
-                Contact {contact.org_name || 'Us'}
+                Contact {(contact.org_name || 'Success Quest Academy').replace(/Success Quest Recruitment(?:\s*&\s*Placement Portal)?/i, 'Success Quest Academy')}
               </h1>
               <p className="text-xs sm:text-sm text-slate-600 mb-0">
                 {contact.description}
@@ -113,7 +113,7 @@ export default function PublicContactPage() {
                     </div>
                     <div>
                       <h2 className="text-lg font-serif font-bold text-slate-900 mb-0">
-                        {contact.org_name || 'Success Quest Academy'}
+                        {(contact.org_name || 'Success Quest Academy').replace(/Success Quest Recruitment(?:\s*&\s*Placement Portal)?/i, 'Success Quest Academy')}
                       </h2>
                       <p className="text-xs text-slate-500 mb-0">Official Support &amp; Placement Desk</p>
                     </div>

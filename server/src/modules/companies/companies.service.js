@@ -145,7 +145,7 @@ async function registerCompany(data, files = {}, req = null) {
         contact_designation: data.contact_designation || null,
         contact_email: data.contact_email.toLowerCase().trim(),
         contact_mobile: data.contact_mobile.trim(),
-        logo_path: files?.logo?.[0]?.path || null,
+        logo_path: files?.logo?.[0]?.path || data.logo_url || null,
         status: initialStatus,
         verified_by: initialStatus === 'approved' && req?.user?.role === 'admin' ? req.user.id : null,
         verified_at: initialStatus === 'approved' && req?.user?.role === 'admin' ? new Date() : null
@@ -446,6 +446,10 @@ async function updateCompany(id, data, currentUser, req = null) {
   }
   if (payload.cin_no !== undefined) {
     payload.cin_no = normalizeTaxIdentifier(payload.cin_no);
+  }
+  if (payload.logo_url !== undefined) {
+    payload.logo_path = payload.logo_url || null;
+    delete payload.logo_url;
   }
 
   // Ruling 3.9: If approved and key legal identifiers are altered, flag for re-verification

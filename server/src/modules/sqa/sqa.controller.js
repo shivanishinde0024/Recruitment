@@ -37,6 +37,21 @@ const verifyCertificate = asyncHandler(async (req, res) => {
   return ok(res, cert, cert.valid ? 'Certificate verified in ledger' : 'Certificate unverified');
 });
 
+const listCertificates = asyncHandler(async (req, res) => {
+  const certs = await sqaService.listCertificates();
+  return ok(res, certs, 'Certificates retrieved');
+});
+
+const createCertificate = asyncHandler(async (req, res) => {
+  const cert = await sqaService.createCertificate(req.body);
+  return ok(res, cert, 'Certificate created successfully', 201);
+});
+
+const deleteCertificate = asyncHandler(async (req, res) => {
+  await sqaService.deleteCertificate(req.params.id);
+  return ok(res, null, 'Certificate deleted');
+});
+
 const exportLeadsCsv = asyncHandler(async (req, res) => {
   const csv = await sqaService.exportLeadsCsv();
   res.setHeader('Content-Type', 'text/csv; charset=utf-8');
@@ -51,6 +66,9 @@ module.exports = {
   deleteLead,
   createApplication,
   verifyCertificate,
+  listCertificates,
+  createCertificate,
+  deleteCertificate,
   exportLeadsCsv
 };
 

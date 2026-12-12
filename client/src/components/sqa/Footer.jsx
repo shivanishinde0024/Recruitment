@@ -125,16 +125,6 @@ export default function Footer({
                 ))}
               </div>
             )}
-            <div className="flex flex-wrap gap-x-4 gap-y-1.5 pt-1 text-[11px]">
-              <Link href="/" className="text-slate-300 hover:text-brand-tealLight no-underline">Home</Link>
-              <Link href="/about" className="text-slate-300 hover:text-brand-tealLight no-underline">About Us</Link>
-              <Link href="/jobs" className="text-slate-300 hover:text-brand-tealLight no-underline">Jobs</Link>
-              <Link href="/companies" className="text-slate-300 hover:text-brand-tealLight no-underline">Companies</Link>
-              <Link href="/courses" className="text-slate-300 hover:text-brand-tealLight no-underline">Courses</Link>
-              <Link href="/startup-research" className="text-slate-300 hover:text-brand-tealLight no-underline">Start-up &amp; Market Research</Link>
-              <Link href="/tools" className="text-slate-300 hover:text-brand-tealLight no-underline">Tools</Link>
-              <Link href="/contact" className="text-slate-300 hover:text-brand-tealLight no-underline">Contact</Link>
-            </div>
           </div>
 
           {/* Contact Us Details */}

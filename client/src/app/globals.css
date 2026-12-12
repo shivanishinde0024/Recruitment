@@ -1,0 +1,23 @@
+
+/* Left-to-right slide hover highlight for Course & Tool cards */
+.sqa-card-slide-hover {
+  position: relative;
+  overflow: hidden;
+  z-index: 0;
+}
+
+.sqa-card-slide-hover::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgba(13, 148, 136, 0.20) 0%, rgba(16, 185, 129, 0.12) 100%);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 0.45s ease-in-out;
+  z-index: 10;
+  pointer-events: none;
+}
+
+.sqa-card-slide-hover:hover::before {
+  transform: scaleX(1);
+}

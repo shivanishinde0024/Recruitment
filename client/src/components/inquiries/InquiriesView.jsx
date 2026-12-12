@@ -180,6 +180,10 @@ export default function InquiriesView({
         return <span className="badge bg-success text-white">✓ Enrolled</span>;
       case 'CONTACTED':
         return <span className="badge bg-warning text-dark">⏳ Contacted</span>;
+      case 'HOLD':
+        return <span className="badge bg-secondary text-white">⏸ Hold</span>;
+      case 'CANCELLED':
+        return <span className="badge bg-danger text-white">✕ Cancelled</span>;
       default:
         return <span className="badge bg-primary text-white">● New</span>;
     }

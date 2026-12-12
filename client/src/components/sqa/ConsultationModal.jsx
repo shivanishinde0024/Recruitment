@@ -1,9 +1,10 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import api from '../../services/api';
 import { toast } from 'react-toastify';
 import { X, Send } from 'lucide-react';
+import { BUILTIN_COURSES, COURSE_CATEGORIES } from '../../config/defaultCourses';
 
 export default function ConsultationModal({
   isOpen,
@@ -20,10 +21,35 @@ export default function ConsultationModal({
   const [message, setMessage] = useState('');
   const [loading, setLoading] = useState(false);
 
+  const categoryOptions = useMemo(() => {
+    const base = [...COURSE_CATEGORIES, 'Admissions', 'Comprehensive Advisory'];
+    if (initialPillar && !base.includes(initialPillar)) {
+      base.unshift(initialPillar);
+    }
+    return base;
+  }, [initialPillar]);
+
+  const programOptions = useMemo(() => {
+    const matching = BUILTIN_COURSES.filter(
+      (c) => c.category === serviceCategory && c.enabled !== false
+    ).map((c) => c.title);
+    if (subStream && !matching.includes(subStream) && serviceCategory === initialPillar) {
+      matching.unshift(subStream);
+    }
+    if (matching.length === 0) {
+      return ['General Inquiry', 'Launchpad Admission', 'General Diagnostic'];
+    }
+    return matching;
+  }, [serviceCategory, subStream, initialPillar]);
+
   useEffect(() => {
     if (isOpen) {
-      setServiceCategory(initialPillar || 'Career Roadmap');
-      setSubStream(initialTrack || '');
+      const cat = initialPillar || COURSE_CATEGORIES[0] || 'Career Roadmap';
+      setServiceCategory(cat);
+      const matching = BUILTIN_COURSES.filter(
+        (c) => c.category === cat && c.enabled !== false
+      ).map((c) => c.title);
+      setSubStream(initialTrack || matching[0] || 'General Inquiry');
     }
   }, [isOpen, initialPillar, initialTrack]);
 
@@ -143,25 +169,41 @@ export default function ConsultationModal({
 
           <div>
             <label className="text-slate-700 font-semibold block mb-1">Course Category</label>
-            <input
-              type="text"
+            <select
               id="lead-category"
               value={serviceCategory}
-              readOnly
-              className="w-full bg-slate-100 border border-slate-200 rounded-xl px-3.5 py-2 text-slate-700 font-semibold outline-none cursor-not-allowed"
-            />
+              onChange={(e) => {
+                const nextCat = e.target.value;
+                setServiceCategory(nextCat);
+                const nextPrograms = BUILTIN_COURSES.filter(
+                  (c) => c.category === nextCat && c.enabled !== false
+                ).map((c) => c.title);
+                setSubStream(nextPrograms[0] || 'General Inquiry');
+              }}
+              className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 text-slate-900 font-semibold outline-none focus:border-brand-teal"
+            >
+              {categoryOptions.map((cat) => (
+                <option key={cat} value={cat}>
+                  {cat}
+                </option>
+              ))}
+            </select>
           </div>
 
           <div>
             <label className="text-slate-700 font-semibold block mb-1">Course Title / Program</label>
-            <input
-              type="text"
+            <select
               id="lead-detail"
-              placeholder="e.g. Applied AI & Prompt Engineering"
               value={subStream}
               onChange={(e) => setSubStream(e.target.value)}
               className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 text-slate-900 outline-none focus:border-brand-teal"
-            />
+            >
+              {programOptions.map((prog) => (
+                <option key={prog} value={prog}>
+                  {prog}
+                </option>
+              ))}
+            </select>
           </div>
 
           <div>

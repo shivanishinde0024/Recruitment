@@ -68,11 +68,11 @@ export default function PublicCompaniesPage() {
           </div>
 
           {loading ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-              {[1, 2, 3, 4].map((i) => (
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3.5">
+              {[1, 2, 3, 4, 5].map((i) => (
                 <div
                   key={i}
-                  className="h-52 rounded-2xl bg-white border border-slate-200 animate-pulse"
+                  className="h-48 rounded-2xl bg-white border border-slate-200 animate-pulse"
                 />
               ))}
             </div>
@@ -84,14 +84,14 @@ export default function PublicCompaniesPage() {
               </p>
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3.5">
               {filtered.map((company) => (
                 <div
                   key={company.id}
-                  className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm transition flex flex-col justify-between gap-4"
+                  className="bg-white border border-slate-200 rounded-2xl p-3 shadow-sm hover:shadow-md transition flex flex-col justify-between gap-2.5"
                 >
-                  <div className="flex flex-col items-center text-center gap-3">
-                    <div className="w-20 h-20 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-center p-2 overflow-hidden">
+                  <div className="flex flex-col items-center text-center gap-2.5 w-full">
+                    <div className="w-full h-24 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-center p-2 overflow-hidden">
                       {company.logo_url ? (
                         <img
                           src={company.logo_url}
@@ -120,7 +120,7 @@ export default function PublicCompaniesPage() {
                   <div className="pt-3 border-t border-slate-100 flex items-center justify-center text-xs">
                     <span className="inline-flex items-center gap-1.5 font-semibold text-teal-700">
                       <Briefcase className="w-3.5 h-3.5" />
-                      {company.open_jobs_count || 0} Open
+                      {company.open_jobs_count || 0} Openings
                     </span>
                   </div>
                 </div>

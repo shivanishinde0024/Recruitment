@@ -448,8 +448,9 @@ class SqaService {
     });
 
     if (dbMatch) {
+      const isValid = (dbMatch.status || 'VALID').toUpperCase() === 'VALID';
       return {
-        valid: true,
+        valid: isValid,
         code: dbMatch.code,
         studentName: dbMatch.student_name,
         program: dbMatch.program,
@@ -458,7 +459,9 @@ class SqaService {
         grade: dbMatch.grade,
         status: dbMatch.status,
         badge: dbMatch.badge || 'Verified Scholar',
-        message: 'Verified Active Credential in Ledger'
+        message: isValid
+          ? 'Verified Active Credential in Ledger'
+          : 'This certificate credential is marked as invalid/revoked'
       };
     }
 
@@ -467,6 +470,48 @@ class SqaService {
       code,
       message: 'Certificate credential ID not found in official registry'
     };
+  }
+
+  async listCertificates() {
+    const rows = await prisma.sqa_certificates.findMany({
+      orderBy: { created_at: 'desc' }
+    });
+    return rows.map((r) => ({ ...r, id: Number(r.id) }));
+  }
+
+  async createCertificate(data) {
+    const code = (data.code || '').trim().toUpperCase();
+    const studentName = (data.student_name || '').trim();
+    const program = (data.program || '').trim();
+    if (!code || !studentName || !program) {
+      throw ApiError.badRequest('Student ID, Student Name, and Course/Certification Name are required');
+    }
+
+    const existing = await prisma.sqa_certificates.findFirst({ where: { code } });
+    if (existing) {
+      throw ApiError.conflict(`Certificate with Student ID "${code}" already exists`);
+    }
+
+    const created = await prisma.sqa_certificates.create({
+      data: {
+        code,
+        student_name: studentName,
+        program,
+        pillar: (data.pillar || '').trim() || null,
+        issue_date: (data.issue_date || '').trim() || new Date().toLocaleDateString('en-IN'),
+        grade: (data.grade || '').trim() || null,
+        status: (data.status || 'VALID').trim().toUpperCase(),
+        badge: (data.badge || '').trim() || 'Verified Scholar'
+      }
+    });
+    return { ...created, id: Number(created.id) };
+  }
+
+  async deleteCertificate(id) {
+    await prisma.sqa_certificates.delete({
+      where: { id: BigInt(id) }
+    });
+    return { deleted: true };
   }
 
   /**

@@ -24,7 +24,7 @@ export default function InteractiveLabs({
 
   const showTool1 = !onlyCustomTools && !hideBuiltins && (includeUnitEconomics || onlyUnitEconomics) && tool1.enabled !== false;
   const showTool2 = !onlyCustomTools && !hideBuiltins && !onlyUnitEconomics && tool2.enabled !== false;
-  const showTool3 = !onlyCustomTools && !hideBuiltins && !onlyUnitEconomics && tool3.enabled !== false;
+  const showTool3 = !onlyUnitEconomics && tool3.enabled !== false;
 
   // --- Custom Tools Modals State ---
   const [descTool, setDescTool] = useState(null);
@@ -538,8 +538,12 @@ export default function InteractiveLabs({
                 {customTools.slice(0, 3).map((tool) => (
                   <article
                     key={tool.id}
-                    className="w-full h-full rounded-2xl border border-slate-200/80 bg-white shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 overflow-hidden flex flex-col text-left"
+                    className="relative group w-full h-full rounded-2xl border border-slate-200/80 bg-white shadow-sm hover:shadow-md hover:border-teal-500 hover:-translate-y-0.5 transition-all duration-200 overflow-hidden flex flex-col text-left"
                   >
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0 z-10 bg-gradient-to-r from-teal-500/25 to-emerald-500/15 origin-left scale-x-0 group-hover:scale-x-100 transition-transform duration-500 ease-in-out"
+                    />
                     {/* Full-Bleed Image & Floating Badge */}
                     <div className="relative w-full h-48 bg-[#EBE6DD] overflow-hidden flex items-center justify-center">
                       <Wrench className="w-10 h-10 text-[#005B52]/70" />
@@ -553,10 +557,6 @@ export default function InteractiveLabs({
                           className="absolute inset-0 w-full h-48 object-cover"
                         />
                       )}
-                      <span className="absolute top-3 left-3 bg-black/45 backdrop-blur-md text-white text-xs font-semibold px-3 py-1 rounded-full flex items-center gap-1.5 uppercase">
-                        <Wrench className="w-3.5 h-3.5" />
-                        {tool.category || 'TOOL'}
-                      </span>
                     </div>
 
                     {/* Content Body */}
@@ -612,10 +612,6 @@ export default function InteractiveLabs({
                           className="absolute inset-0 w-full h-48 object-cover"
                         />
                       )}
-                      <span className="absolute top-3 left-3 bg-black/45 backdrop-blur-md text-white text-xs font-semibold px-3 py-1 rounded-full flex items-center gap-1.5 uppercase">
-                        <Wrench className="w-3.5 h-3.5" />
-                        {tool.category || 'TOOL'}
-                      </span>
                     </div>
 
                     {/* Content Body */}
@@ -662,42 +658,44 @@ export default function InteractiveLabs({
                           role="dialog"
                           aria-modal="true"
                         >
-                          <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md max-h-[90vh] flex flex-col overflow-hidden">
-                            <div className="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
-                              <h4 className="text-base font-serif font-bold text-slate-900 mb-0">Tool Details</h4>
+                          <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden">
+                            <div className="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-4">
+                              <h4 className="text-xl sm:text-2xl font-serif font-bold text-slate-900 mb-0">{descTool.title}</h4>
                               <button
                                 type="button"
                                 onClick={() => setDescTool(null)}
-                                className="text-slate-400 hover:text-slate-700 bg-transparent border-0 text-lg cursor-pointer"
+                                className="text-slate-400 hover:text-slate-700 bg-transparent border-0 text-xl cursor-pointer shrink-0"
                                 aria-label="Close"
                               >
                                 ✕
                               </button>
                             </div>
-                            <div className="p-6 space-y-4 overflow-y-auto">
-                              <div className="flex items-center gap-4">
-                                <div className="w-16 h-16 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-center p-2 shrink-0 overflow-hidden">
-                                  {descTool.image_url ? (
-                                    <img
-                                      src={descTool.image_url}
-                                      alt={descTool.title}
-                                      className="max-w-full max-h-full object-contain rounded-lg"
-                                    />
-                                  ) : (
-                                    <Wrench className="w-7 h-7 text-teal-600" />
-                                  )}
-                                </div>
-                                <h5 className="text-lg font-serif font-bold text-slate-900 mb-0">{descTool.title}</h5>
+                            <div className="p-6 space-y-5 overflow-y-auto">
+                              <div className="relative w-full rounded-xl bg-[#EBE6DD] border border-slate-200 overflow-hidden flex items-center justify-center">
+                                {descTool.image_url ? (
+                                  <img
+                                    src={descTool.image_url}
+                                    alt={descTool.title}
+                                    onError={(e) => {
+                                      e.currentTarget.style.display = 'none';
+                                    }}
+                                    className="w-full max-h-[60vh] object-contain"
+                                  />
+                                ) : (
+                                  <div className="py-16 flex items-center justify-center">
+                                    <Wrench className="w-12 h-12 text-[#005B52]/70" />
+                                  </div>
+                                )}
                               </div>
-                              <p className="text-xs sm:text-sm text-slate-600 leading-relaxed whitespace-pre-line mb-0">
+                              <p className="text-sm sm:text-base text-slate-600 leading-relaxed whitespace-pre-line mb-0">
                                 {descTool.description}
                               </p>
                             </div>
-                            <div className="px-6 py-3 bg-slate-50 border-t border-slate-200 flex justify-end gap-2">
+                            <div className="px-6 py-4 bg-slate-50 border-t border-slate-200 flex justify-end gap-3">
                               <button
                                 type="button"
                                 onClick={() => setDescTool(null)}
-                                className="px-4 py-2 rounded-lg border border-slate-300 text-slate-700 text-xs font-semibold bg-white cursor-pointer"
+                                className="px-5 py-2.5 rounded-xl border border-slate-300 text-slate-700 text-sm font-semibold bg-white hover:bg-slate-100 transition cursor-pointer"
                               >
                                 Close
                               </button>
@@ -708,7 +706,7 @@ export default function InteractiveLabs({
                                   setDescTool(null);
                                   handleOpenToolInquiry(title);
                                 }}
-                                className="px-4 py-2 rounded-lg bg-brand-teal hover:brightness-110 text-white text-xs font-semibold border-0 cursor-pointer"
+                                className="px-5 py-2.5 rounded-xl bg-brand-teal hover:brightness-110 text-white text-sm font-semibold border-0 transition cursor-pointer"
                               >
                                 Inquiry
                               </button>

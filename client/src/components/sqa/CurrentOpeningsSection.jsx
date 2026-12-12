@@ -229,7 +229,7 @@ export default function CurrentOpeningsSection({
 
       {/* Openings Content */}
       {loading ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 max-w-7xl mx-auto">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 max-w-7xl mx-auto">
           {[1, 2, 3].map((idx) => (
             <div
               key={idx}
@@ -297,8 +297,12 @@ export default function CurrentOpeningsSection({
                 return (
                   <article
                     key={job.id}
-                    className="bg-white border border-slate-200 rounded-2xl shadow-sm p-[20px] flex flex-col gap-[12px] hover:border-teal-700 hover:shadow-md transition-all duration-200 h-full"
+                    className="relative group overflow-hidden bg-white border border-slate-200 rounded-2xl shadow-sm p-[20px] flex flex-col gap-[12px] hover:border-teal-700 hover:shadow-md transition-all duration-200 h-full"
                   >
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0 z-10 bg-gradient-to-r from-teal-500/25 to-emerald-500/15 origin-left scale-x-0 group-hover:scale-x-100 transition-transform duration-500 ease-in-out"
+                    />
                     {/* PHASE 3A: Top Header Row (Job ID Left | Work Mode & Openings Right) */}
                     <div className="flex items-center justify-between gap-[8px] flex-wrap">
                       <span className="px-[8px] py-[2px] rounded bg-slate-100 text-slate-700 font-mono text-[10.5px] font-bold border border-slate-200">
@@ -402,7 +406,7 @@ export default function CurrentOpeningsSection({
               })}
             </AutoScrollRow>
           ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 max-w-7xl mx-auto">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 max-w-7xl mx-auto">
             {displayedJobs.map((job) => {
               const salaryLabel = formatSalary(job.salary_min, job.salary_max, job.currency);
               const modeLabel = WORK_MODE_LABELS[job.work_mode] || 'On-site';
@@ -416,8 +420,12 @@ export default function CurrentOpeningsSection({
               return (
                 <article
                   key={job.id}
-                  className="bg-white border border-slate-200 rounded-2xl shadow-sm p-[20px] flex flex-col gap-[12px] hover:border-teal-700 hover:shadow-md transition-all duration-200"
+                  className="relative group overflow-hidden bg-white border border-slate-200 rounded-2xl shadow-sm p-[20px] flex flex-col gap-[12px] hover:border-teal-700 hover:shadow-md transition-all duration-200"
                 >
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 z-10 bg-gradient-to-r from-teal-500/25 to-emerald-500/15 origin-left scale-x-0 group-hover:scale-x-100 transition-transform duration-500 ease-in-out"
+                  />
                   {/* PHASE 3A: Top Header Row (Job ID Left | Work Mode & Openings Right) */}
                   <div className="flex items-center justify-between gap-[8px] flex-wrap">
                     <span className="px-[8px] py-[2px] rounded bg-slate-100 text-slate-700 font-mono text-[10.5px] font-bold border border-slate-200">
